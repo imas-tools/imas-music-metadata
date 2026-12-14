@@ -2,6 +2,55 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 
+const BRAND_ORDER = [
+  '765pro', 'cinderella_girls', 'million_live', 'sidem',
+  'shiny_colors', 'gakuen', 'va_liv', 'dearly_stars', 'cross_brand',
+]
+const OFFVOCAL_RE =
+  /off\s*vocal|オリジナル[・\s]*カラオケ|カラオケ|karaoke|instrumental|\binst\.?\b/i
+const DRAMA_RE =
+  /ドラマ|drama|番外編|プロローグ|エピローグ|トーク|\btalk\b|ミニドラマ|オーディオドラマ|ご挨拶|ボーナス[・\s]*ドラマ|連続ラジオ小説|ラジオ小説|music\s*video|making\s*of|特典映像|^ボーナス[・\s]*トラック\d*$/i
+const BONUS_TAG_RE = /\s*[\[\(（【]\s*bonus\s*track\s*[\]\)）】]\s*|\s*※\s*bonus\s*track\s*/gi
+const MASTER_VER_RE = /[\(\[（【]?\s*(?:M@STER|Starlight\s*Master)\s*VERSION\s*[\)\]）】]?/gi
+const TRACK_TIEIN_NOTE_RE = /\s*[\(（]\s*(?:TVアニメ|アニメ|ゲーム|劇場版|Webアニメ)『[^』]+』[^)）]*[\)）]\s*/gi
+const TRACK_RUBY_PREFIX_RE = /ルビ[:：]\s*/gi
+const TRACK_TRAILING_FIVESTARS_RE = /\s+THE\s+IDOLM@STER\s+FIVE\s+STARS!+$/i
+const VARIANT_QUALIFIERS = [
+  ['offvocal', OFFVOCAL_RE],
+  ['game_ver', /game\s*ver|ゲーム\s*ver|ゲームバージョン|game\s*size/i],
+  ['solo', /solo\s*ver|ソロ[・\s]*リミックス|ソロ\s*ver|ソロバージョン/i],
+  ['remix', /remix|リミックス|arrange|アレンジ|8-?bit|piano\s*ver|acoustic/i],
+  ['live', /\blive\b|ライブ|＠.*公演|ツアー/i],
+  ['short', /short\s*ver|ショート|tv\s*size|\bedit\b/i],
+  ['char_ver', /[\(\[「【][^)\]」】]{1,25}\s*(?:ver\.?|バージョン)[\)\]」】]/i],
+]
+
+function normText(input) {
+  if (!input) return ''
+  let s = input.normalize('NFKC').toLowerCase()
+  s = s.replace(BONUS_TAG_RE, '')
+  s = s.replace(/俠/g, '侠').replace(/髙/g, '高').replace(/﨑/g, '崎').replace(/[邊邉]/g, '辺')
+  s = s.replace(/[’‘]/g, "'").replace(/[“”]/g, '"')
+  s = s.replace(/[\s\u3000・･!！?？「」『』【】()（）\[\]～〜~ー\-_.,:：/／&＆"'☆♡♪★◎●○◆◇■□※]+/g, '')
+  return s
+}
+
+function strictSongKey(title) {
+  const nfkc = (title || '')
+    .normalize('NFKC')
+    .replace(BONUS_TAG_RE, '')
+    .replace(TRACK_TIEIN_NOTE_RE, '')
+    .replace(TRACK_RUBY_PREFIX_RE, '')
+    .replace(TRACK_TRAILING_FIVESTARS_RE, '')
+  const withoutMaster = nfkc.replace(MASTER_VER_RE, '')
+  const quals = []
+  for (const [name, pat] of VARIANT_QUALIFIERS) {
+    if (pat.test(withoutMaster)) quals.push(name)
+  }
+  const base = normText(withoutMaster)
+  return base ? `${base}|${quals.sort().join(',')}` : ''
+}
+
 const labels = {
   '765pro': '765PRO ALLSTARS', dearly_stars: 'Dearly Stars',
   cinderella_girls: 'Cinderella Girls', million_live: 'Million Live!',
@@ -9,11 +58,6 @@ const labels = {
   va_liv: 'vα-liv', cross_brand: '合同・クロスブランド',
 }
 const brands = Object.keys(labels)
-const OFFVOCAL_RE =
-  /off\s*vocal|オリジナル[・\s]*カラオケ|カラオケ|karaoke|instrumental|\binst\.?\b/i
-const DRAMA_RE =
-  /ドラマ|drama|番外編|プロローグ|エピローグ|トーク|\btalk\b|ミニドラマ|オーディオドラマ|ご挨拶|ボーナス[・\s]*ドラマ|連続ラジオ小説|ラジオ小説|music\s*video|making\s*of|特典映像|^ボーナス[・\s]*トラック\d*$/i
-
 // Quoted cells may contain commas, doubled quotes and embedded line breaks.
 function readCsv(file) {
   const text = readFileSync(join('data', file), 'utf8').replace(/\r\n?/g, '\n')
@@ -66,6 +110,7 @@ function load(name, keys) {
 const list = cell => cell ? cell.split(' | ') : []
 const generatedAt = new Date().toISOString()
 const catalog = new Map()
+const albumArtists = new Map()
 const details = Object.fromEntries(brands.map(b => [b, Object.create(null)]))
 const releases = []
 for (const r of load('releases', ['slug'])) {
@@ -81,6 +126,7 @@ for (const r of load('releases', ['slug'])) {
     releaseDateRaw: r.release_date_raw, tracks: [],
   }
   catalog.set(slug, release)
+  albumArtists.set(slug, list(r.curated_artists))
   details[brand][slug] = release
 }
 
@@ -145,6 +191,7 @@ write('data/index.json', {
   generatedAt, totalReleases: releases.length, totalTracks: rows.length, brandCounts, seriesOrder, releases,
 })
 write('data/recent.json', { generatedAt, items })
+writePeople()
 
 async function thumbnails() {
   const { default: sharp } = await import('sharp')
@@ -181,3 +228,92 @@ async function thumbnails() {
 
 const enabled = process.env.CACHE_COVERS === '1' || process.env.IMAS_CACHE_COVERS === '1'
 write('covers/manifest.json', enabled ? await thumbnails() : {})
+
+function creditsByName(artists, performers, track) {
+  const credits = new Map()
+  function add(role, names) {
+    for (const value of names) {
+      const match = role === 'performer' && value.match(/^(.+?)\s+\(([^()]+)\)$/)
+      const name = (match ? match[1] : value).trim()
+      if (!name) continue
+      if (!credits.has(name)) credits.set(name, { roles: [], characters: [] })
+      const { roles, characters } = credits.get(name)
+      if (!roles.includes(role)) roles.push(role)
+      if (match && !characters.includes(match[2])) characters.push(match[2])
+    }
+  }
+  add('artist', artists)
+  add('performer', performers)
+  if (track) {
+    add('lyricist', track.lyricists)
+    add('composer', track.composers)
+    add('arranger', track.arrangers)
+  }
+  return credits
+}
+
+function writePeople() {
+  const byName = new Map()
+  function person(name) {
+    if (!byName.has(name)) byName.set(name, { tracks: [], releaseOnly: [] })
+    return byName.get(name)
+  }
+
+  for (const { slug, title: releaseTitle, releaseDate, brand, series, performers, tracks } of catalog.values()) {
+    const release = { releaseSlug: slug, releaseTitle, releaseDate, brand, series }
+    const album = creditsByName(albumArtists.get(slug), performers)
+    for (const track of tracks) {
+      const { id, disc, number, title, isOptional, isOffVocal, isDrama } = track
+      const songKey = strictSongKey(title)
+      const credits = creditsByName(track.artistsUncurated ? [] : track.artists, track.performers, track)
+      for (const [name, credit] of credits) {
+        person(name).tracks.push({ ...release, id, disc, number, title, songKey, isOptional, isOffVocal, isDrama, ...credit })
+        // A track credit supersedes only the matching album role.
+        const entry = album.get(name)
+        if (entry) entry.roles = entry.roles.filter(role => !credit.roles.includes(role))
+      }
+    }
+    for (const [name, credit] of album) {
+      if (!credit.roles.length) continue
+      if (!credit.roles.includes('performer')) credit.characters = []
+      person(name).releaseOnly.push({ ...release, ...credit })
+    }
+  }
+
+  const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0
+  const newest = (a, b) => compare(b.releaseDate, a.releaseDate) || compare(a.releaseSlug, b.releaseSlug)
+  const bucketName = n => 'b' + n.toString(16).padStart(2, '0')
+  const buckets = Array.from({ length: 32 }, () => Object.create(null))
+  const roleCounts = { artist: 0, performer: 0, lyricist: 0, composer: 0, arranger: 0 }
+  const people = []
+  for (const name of [...byName.keys()].sort()) {
+    const { tracks, releaseOnly } = byName.get(name)
+    tracks.sort((a, b) => newest(a, b) || a.disc - b.disc || (a.number ?? Infinity) - (b.number ?? Infinity))
+    releaseOnly.sort(newest)
+    const main = tracks.filter(t => !t.isOptional)
+    const all = [...tracks, ...releaseOnly]
+    const characters = [...new Set(all.flatMap(c => c.characters))].sort()
+    const roles = {}, releaseOnlyRoles = {}
+    for (const role of Object.keys(roleCounts)) {
+      const hasRole = c => c.roles.includes(role)
+      const count = main.filter(hasRole).length || tracks.filter(hasRole).length
+      const albums = releaseOnly.filter(hasRole).length
+      if (count) roles[role] = count
+      if (albums) releaseOnlyRoles[role] = albums
+      if (count || albums) roleCounts[role]++
+    }
+    const index = createHash('sha256').update(name).digest()[0] % 32
+    const summary = {
+      name, bucket: bucketName(index), brands: BRAND_ORDER.filter(b => all.some(c => c.brand === b)),
+      ...(characters.length && { characters }), roles, ...(releaseOnly.length && { releaseOnlyRoles }),
+      trackCount: main.length, totalTrackCount: tracks.length, releaseOnlyCount: releaseOnly.length,
+    }
+    people.push(summary)
+    buckets[index][name] = { ...summary, tracks, releaseOnly }
+  }
+  const total = p => p.trackCount + p.releaseOnlyCount
+  people.sort((a, b) => total(b) - total(a) || b.totalTrackCount - a.totalTrackCount || compare(a.name, b.name))
+  mkdirSync('public/data/people', { recursive: true })
+  write('data/people/index.json', { generatedAt, totalPeople: people.length, roleCounts, people })
+  buckets.forEach((bucket, i) => write('data/people/' + bucketName(i) + '.json', bucket))
+}

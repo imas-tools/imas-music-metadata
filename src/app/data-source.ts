@@ -1,3 +1,4 @@
+import { normText, type PeopleIndexData, type PersonDetail } from "../core"
 import type { BrandKey, CatalogIndexData, OfficialRecentUpdateItem, OfficialReleaseDetail } from "../core"
 
 const cache = new Map<string, Promise<unknown>>()
@@ -46,4 +47,15 @@ export async function loadArtistIndex(): Promise<CatalogIndexData> {
     return {...release, artists: [...artists], performers: [...performers]}
   })
   return {...index, releases}
+}
+
+export const loadPeopleIndex = () => load<PeopleIndexData>("./data/people/index.json")
+
+export async function loadPersonDetail(name: string): Promise<PersonDetail | null> {
+  const {people} = await loadPeopleIndex()
+  const key = normText(name)
+  const person = people.find(p => p.name === name) ?? (key && people.find(p => normText(p.name) === key))
+  if (!person) return null
+  const bucket = await load<Record<string, PersonDetail>>(`./data/people/${person.bucket}.json`)
+  return bucket[person.name] ?? null
 }

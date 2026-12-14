@@ -2,6 +2,7 @@ import type { MouseEvent, ReactNode } from "react"
 import type { BrandKey, OfficialReleaseDetail, OfficialReleaseSummary, OfficialRecentUpdateItem, OfficialTrack } from "../core"
 
 export interface NavigationAdapter {
+  getPersonHref?: (name: string) => string
   getReleaseHref(slug: string): string
   onNavigate?: (href: string, event: MouseEvent) => void
   getSearchParam?: (key: string) => string | null

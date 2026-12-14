@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react"
 import { ArrowLeft, Disc3, Github } from "lucide-react"
-import { DiscographyView, RecentUpdatesView, ReleaseDetailView, type NavigationAdapter } from "../components"
-import type { CatalogIndexData, OfficialRecentUpdateItem, OfficialReleaseDetail } from "../core"
-import { loadArtistIndex, loadIndex, loadCovers, loadDetail, loadRecent } from "./data-source"
+import { DiscographyView, PeopleDirectoryView, PersonDetailView, RecentUpdatesView, ReleaseDetailView, type NavigationAdapter } from "../components"
+import type { CatalogIndexData, OfficialRecentUpdateItem, OfficialReleaseDetail, PeopleIndexData, PersonDetail } from "../core"
+import { loadArtistIndex, loadIndex, loadCovers, loadDetail, loadPeopleIndex, loadPersonDetail, loadRecent } from "./data-source"
 
 const repo = (import.meta.env.VITE_GITHUB_REPO_URL || "https://github.com/imas-tools/imas-music-metadata").replace(/\/+$/, "")
 const edit = (detail: OfficialReleaseDetail, file: "releases" | "tracks") =>
@@ -22,8 +22,19 @@ function searchCredits(name: string) {
   location.hash = withQuery("#/", new URLSearchParams({q:name, video:"1", performers:"1"}))
 }
 
+const personHref = (name: string) => "#/person/" + encodeURIComponent(name)
+
+const catalogRoute = () => {
+  const base = location.hash.split("?")[0]
+  return !base || base === "#/" || base.startsWith("#/release/")
+}
+
 const navigation: NavigationAdapter = {
-  getReleaseHref: slug => withQuery("#/release/" + encodeURIComponent(slug)),
+  getPersonHref: personHref,
+  getReleaseHref: slug => {
+    const path = "#/release/" + encodeURIComponent(slug)
+    return catalogRoute() ? withQuery(path) : path
+  },
   getSearchParam: key => params().get(key),
   replaceQuery(updates) {
     const query = params()
@@ -37,12 +48,26 @@ const navigation: NavigationAdapter = {
 }
 
 type Page =
+  | {kind: "people"; index: PeopleIndexData}
+  | {kind: "missing"; name: string}
+  | {kind: "person"; detail: PersonDetail; knownPeople: Set<string>; releaseCovers: Record<string, string>; covers: Record<string, string>}
   | {kind: "catalog"; index: CatalogIndexData; covers: Record<string, string>}
   | {kind: "recent"; items: OfficialRecentUpdateItem[]}
   | {kind: "detail"; detail: OfficialReleaseDetail; covers: Record<string, string>}
   | {kind: "error"; message: string}
 
 async function readPage(path: string): Promise<Page> {
+  if (path === "#/people") return {kind:"people", index:await loadPeopleIndex()}
+  if (path.startsWith("#/person/")) {
+    const name = decodeURIComponent(path.slice("#/person/".length))
+    const [detail, index, catalog, covers] = await Promise.all([
+      loadPersonDetail(name), loadPeopleIndex(), loadIndex(), loadCovers()
+    ])
+    if (!detail) return {kind:"missing", name}
+    const knownPeople = new Set(index.people.map(p => p.name))
+    const releaseCovers = Object.fromEntries(catalog.releases.map(r => [r.slug, r.coverImageUrl]))
+    return {kind:"person", detail, knownPeople, releaseCovers, covers}
+  }
   if (path === "#/recent") return {kind:"recent", items:(await loadRecent()).items}
   if (path.startsWith("#/release/")) {
     const slug = decodeURIComponent(path.slice("#/release/".length))
@@ -77,6 +102,8 @@ export function App() {
     }
   }, [])
 
+  const catalog = page?.kind === "catalog" || page?.kind === "detail"
+  const people = page?.kind === "people" || page?.kind === "person" || page?.kind === "missing"
   const active = "border-b-2 border-sky-500 pb-3 font-bold text-sky-700 dark:text-sky-300"
   return <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-8">
     <header className="mb-6 border-b border-slate-400/30">
@@ -87,7 +114,8 @@ export function App() {
         <a href={repo} aria-label="GitHub"><Github size={20}/></a>
       </div>
       <nav className="flex gap-6 text-sm">
-        <a className={page?.kind === "recent" ? "" : active} href={withQuery("#/")}>曲目总览</a>
+        <a className={catalog ? active : ""} href={catalog ? withQuery("#/") : "#/"}>曲目总览</a>
+        <a className={people ? active : ""} href="#/people">人物索引</a>
         <a className={page?.kind === "recent" ? active : ""} href="#/recent">最近更新</a>
       </nav>
     </header>
@@ -97,6 +125,16 @@ export function App() {
         <p>无法载入数据 · {page.message}</p>
         <button className="mt-4 underline" onClick={() => location.reload()}>重新加载</button>
       </div>}
+      {page?.kind === "people" && <PeopleDirectoryView index={page.index} navigation={navigation} />}
+      {(page?.kind === "person" || page?.kind === "missing") && <>
+        <a className="mb-5 inline-flex items-center gap-2 text-sm hover:underline" href="#/people"><ArrowLeft size={16}/>返回人物索引</a>
+        {page.kind === "missing" ? <div className="space-y-4">
+          <p>人物索引暂未收录「{page.name}」，可以在曲目总览中搜索相关署名。</p>
+          <button className="rounded-lg bg-sky-600 px-4 py-2 text-white" onClick={() => searchCredits(page.name)}>搜索曲目总览</button>
+        </div> : <PersonDetailView key={page.detail.name} detail={page.detail} navigation={navigation}
+          knownPeople={page.knownPeople} releaseCovers={page.releaseCovers}
+          coverUrlResolver={Object.keys(page.covers).length > 0 ? ({slug}) => page.covers[slug] || null : undefined} />}
+      </>}
       {page?.kind === "catalog" && <DiscographyView releases={page.index.releases} navigation={navigation}
         seriesOrder={page.index.seriesOrder}
         coverUrlResolver={Object.keys(page.covers).length > 0 ? ({slug}) => page.covers[slug] || null : undefined}
@@ -106,7 +144,7 @@ export function App() {
         <a className="mb-5 inline-flex items-center gap-2 text-sm hover:underline" href={withQuery("#/")}><ArrowLeft size={16}/>返回总览</a>
         <ReleaseDetailView detail={page.detail}
           coverUrlResolver={Object.keys(page.covers).length > 0 ? ({slug}) => page.covers[slug] || null : undefined}
-          onSelectCreator={searchCredits}
+          onSelectCreator={name => { location.hash = personHref(name) }}
           extensions={{
             editCsvUrlBuilder: detail => edit(detail,"releases"),
             renderHeaderActions: detail => <a href={edit(detail,"tracks")} target="_blank" rel="noreferrer" className="hover:underline">纠错 / Tracks CSV</a>

@@ -81,3 +81,49 @@ export interface CatalogIndexData {
   seriesOrder?: SeriesOrderMap
   releases: OfficialReleaseSummary[]
 }
+
+export type PersonRole = "artist" | "performer" | "lyricist" | "composer" | "arranger"
+type AlbumRole = Extract<PersonRole, "artist" | "performer">
+
+export interface PersonSummary {
+  name: string
+  bucket: string
+  brands: BrandKey[]
+  characters?: string[]
+  roles: Partial<Record<PersonRole, number>>
+  releaseOnlyRoles?: Partial<Record<AlbumRole, number>>
+  trackCount: number
+  totalTrackCount: number
+  releaseOnlyCount: number
+}
+
+export interface PeopleIndexData {
+  generatedAt: string
+  totalPeople: number
+  roleCounts: Record<PersonRole, number>
+  people: PersonSummary[]
+}
+
+interface CreditRelease {
+  releaseSlug: string
+  releaseTitle: string
+  releaseDate: string
+  brand: BrandKey
+  series: string
+  characters: string[]
+}
+
+export interface PersonTrackCredit extends CreditRelease, Pick<OfficialTrack,
+  "id" | "disc" | "number" | "title" | "isOptional" | "isOffVocal" | "isDrama"> {
+  songKey: string
+  roles: PersonRole[]
+}
+
+export interface PersonReleaseOnlyCredit extends CreditRelease {
+  roles: AlbumRole[]
+}
+
+export interface PersonDetail extends PersonSummary {
+  tracks: PersonTrackCredit[]
+  releaseOnly: PersonReleaseOnlyCredit[]
+}
