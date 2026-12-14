@@ -63,10 +63,13 @@ export interface OfficialRecentUpdateItem {
   summary: string
 }
 
+export type SeriesOrderMap = Partial<Record<BrandKey, Partial<Record<MediaType, string[]>>>>
+
 export interface CatalogIndexData {
   generatedAt: string
   totalReleases: number
   totalTracks: number
   brandCounts: Partial<Record<BrandKey, number>>
+  seriesOrder?: SeriesOrderMap
   releases: OfficialReleaseSummary[]
 }

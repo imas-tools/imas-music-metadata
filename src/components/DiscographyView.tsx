@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react"
 import { LayoutGrid, List, Search } from "lucide-react"
-import { BRAND_META, BRAND_ORDER, normText, type BrandKey, type MediaType, type OfficialReleaseSummary } from "../core"
+import { BRAND_META, BRAND_ORDER, normText, type BrandKey, type MediaType, type OfficialReleaseSummary, type SeriesOrderMap } from "../core"
 import type { NavigationAdapter, CoverUrlResolver, DiscographyViewExtensions } from "./types"
 import { BrandBadge, formatJpDate } from "./BrandBadge"
 import { CoverImage } from "./CoverImage"
@@ -33,6 +33,7 @@ export interface DiscographyViewProps<R extends OfficialReleaseSummary = Officia
   navigation: NavigationAdapter
   extensions?: DiscographyViewExtensions<R>
   coverUrlResolver?: CoverUrlResolver
+  seriesOrder?: SeriesOrderMap
   query?: DiscographyQuery
   onQueryChange?: (query: DiscographyQuery) => void
   loading?: boolean
@@ -44,7 +45,11 @@ function video(type: string) {
   return type === "Blu-ray" || type === "DVD"
 }
 
-function groupReleases<R extends OfficialReleaseSummary>(rows: R[]) {
+function groupReleases<R extends OfficialReleaseSummary>(
+  rows: R[],
+  activeBrand: BrandKey | "all",
+  seriesOrder?: SeriesOrderMap,
+) {
   const groups = new Map(media.map(type => [type, new Map<string, R[]>()]))
   for (const row of rows) {
     const section = groups.get(row.mediaType)!
@@ -52,13 +57,60 @@ function groupReleases<R extends OfficialReleaseSummary>(rows: R[]) {
     if (!section.has(series)) section.set(series, [])
     section.get(series)!.push(row)
   }
-  return groups
+  if (!seriesOrder) return groups
+
+  const ordered = new Map<MediaType, Map<string, R[]>>()
+  for (const [type, section] of groups) {
+    const entries = Array.from(section.entries())
+    if (entries.length > 1) {
+      if (activeBrand !== "all") {
+        const list = seriesOrder[activeBrand]?.[type]
+        if (list?.length) {
+          const rank = new Map(list.map((name, i) => [name, i]))
+          const original = new Map(entries.map(([name], i) => [name, i]))
+          entries.sort(([a], [b]) => {
+            const ra = rank.get(a) ?? Number.MAX_SAFE_INTEGER
+            const rb = rank.get(b) ?? Number.MAX_SAFE_INTEGER
+            return ra !== rb ? ra - rb : (original.get(a)! - original.get(b)!)
+          })
+        }
+      } else {
+        const brandRank = new Map(BRAND_ORDER.map((b, i) => [b, i]))
+        const original = new Map(entries.map(([name], i) => [name, i]))
+        const seriesRank = (name: string, items: R[]): [number, number] => {
+          let bestBrand = Number.MAX_SAFE_INTEGER
+          let bestIdx = Number.MAX_SAFE_INTEGER
+          for (const item of items) {
+            const bi = brandRank.get(item.brand) ?? Number.MAX_SAFE_INTEGER
+            const list = seriesOrder[item.brand]?.[type]
+            const si = list ? list.indexOf(name) : -1
+            const effSi = si === -1 ? Number.MAX_SAFE_INTEGER : si
+            if (bi < bestBrand || (bi === bestBrand && effSi < bestIdx)) {
+              bestBrand = bi
+              bestIdx = effSi
+            }
+          }
+          return [bestBrand, bestIdx]
+        }
+        const ranks = new Map(entries.map(([name, items]) => [name, seriesRank(name, items)]))
+        entries.sort(([a], [b]) => {
+          const [ba, sa] = ranks.get(a)!
+          const [bb, sb] = ranks.get(b)!
+          if (ba !== bb) return ba - bb
+          if (sa !== sb) return sa - sb
+          return original.get(a)! - original.get(b)!
+        })
+      }
+    }
+    ordered.set(type, new Map(entries))
+  }
+  return ordered
 }
 
 const tab = "inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm hover:bg-sky-500/10 aria-pressed:bg-sky-600 aria-pressed:text-white"
 
 export function DiscographyView<R extends OfficialReleaseSummary>({
-  releases, navigation, extensions: ext = emptyExtensions, coverUrlResolver, query, onQueryChange,
+  releases, navigation, extensions: ext = emptyExtensions, coverUrlResolver, seriesOrder, query, onQueryChange,
   loading, total, pagination
 }: DiscographyViewProps<R>) {
   const [local, setLocal] = useState(() => readDiscographyQuery(navigation))
@@ -121,7 +173,7 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
         {ext.renderListRowActions?.(r)}
       </article>
     ))
-    return Array.from(groupReleases(rows), ([type, groups]) => groups.size > 0 && (
+    return Array.from(groupReleases(rows, brand, seriesOrder), ([type, groups]) => groups.size > 0 && (
       <section key={type} className="my-6">
         <h2 className="border-l-4 border-sky-500 pl-3 text-xl font-bold">{type}</h2>
         {Array.from(groups, ([series, items]) => (
@@ -145,7 +197,7 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
         ))}
       </section>
     ))
-  }, [rows, view, navigation, coverUrlResolver, ext])
+  }, [rows, view, brand, seriesOrder, navigation, coverUrlResolver, ext])
 
   return <div aria-busy={loading}>
     {ext.renderHeaderBanner?.()}

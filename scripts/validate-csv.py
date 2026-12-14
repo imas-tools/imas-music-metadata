@@ -50,6 +50,21 @@ def validate(root):
         if slug not in releases or row["brand"] != releases[slug]["brand"]:
             raise ValueError(f"Invalid recent release or brand for {slug}")
 
+    series_order_path = root / "series_order.csv"
+    if series_order_path.exists():
+        seen_series = set()
+        for row in read_csv(series_order_path, ["brand", "media_type", "series"]):
+            if row["brand"] not in BRANDS:
+                raise ValueError(f"series_order.csv: invalid brand {row['brand']!r}")
+            if row["media_type"] not in ("CD", "Digital", "Blu-ray", "DVD", "Other"):
+                raise ValueError(f"series_order.csv: invalid media_type {row['media_type']!r}")
+            if not row["series"].strip():
+                raise ValueError("series_order.csv: empty series name")
+            key = (row["brand"], row["media_type"], row["series"])
+            if key in seen_series:
+                raise ValueError(f"series_order.csv: duplicate entry {key}")
+            seen_series.add(key)
+
     folder = root / "overrides"
     for path in folder.glob("*.csv"):
         if path.name not in ("releases_overrides.csv", "tracks_overrides.csv"):

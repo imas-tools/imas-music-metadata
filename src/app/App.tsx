@@ -94,13 +94,14 @@ export function App() {
         <button className="mt-4 underline" onClick={() => location.reload()}>重新加载</button>
       </div>}
       {page?.kind === "catalog" && <DiscographyView releases={page.index.releases} navigation={navigation}
-        coverUrlResolver={({slug}) => page.covers[slug] || null}
+        seriesOrder={page.index.seriesOrder}
+        coverUrlResolver={Object.keys(page.covers).length > 0 ? ({slug}) => page.covers[slug] || null : undefined}
         extensions={{renderBrandStats: brand => <small>{page.index.brandCounts[brand]}</small>}} />}
       {page?.kind === "recent" && <RecentUpdatesView items={page.items} navigation={navigation} />}
       {page?.kind === "detail" && <>
         <a className="mb-5 inline-flex items-center gap-2 text-sm hover:underline" href={withQuery("#/")}><ArrowLeft size={16}/>返回总览</a>
         <ReleaseDetailView detail={page.detail}
-          coverUrlResolver={({slug}) => page.covers[slug] || null}
+          coverUrlResolver={Object.keys(page.covers).length > 0 ? ({slug}) => page.covers[slug] || null : undefined}
           onSelectCreator={name => { location.hash = withQuery("#/", new URLSearchParams({q:name, video:"1", performers:"1"})) }}
           extensions={{
             editCsvUrlBuilder: detail => edit(detail,"releases"),

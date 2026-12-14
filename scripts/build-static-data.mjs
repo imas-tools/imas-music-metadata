@@ -115,6 +115,15 @@ function write(file, value) {
   writeFileSync(join('public', file), JSON.stringify(value))
 }
 
+const seriesOrder = {}
+if (existsSync(join('data', 'series_order.csv'))) {
+  for (const row of readCsv('series_order.csv')) {
+    const byBrand = seriesOrder[row.brand] ??= {}
+    const listForMedia = byBrand[row.media_type] ??= []
+    if (!listForMedia.includes(row.series)) listForMedia.push(row.series)
+  }
+}
+
 mkdirSync('public/data/brands', { recursive: true })
 mkdirSync('public/covers', { recursive: true })
 const brandCounts = {}
@@ -123,7 +132,7 @@ for (const brand of brands) {
   write('data/brands/' + brand + '.json', details[brand])
 }
 write('data/index.json', {
-  generatedAt, totalReleases: releases.length, totalTracks: rows.length, brandCounts, releases,
+  generatedAt, totalReleases: releases.length, totalTracks: rows.length, brandCounts, seriesOrder, releases,
 })
 write('data/recent.json', { generatedAt, items })
 
@@ -142,7 +151,7 @@ async function thumbnails() {
         if (!existsSync(cache)) {
           const response = await fetch(coverImageUrl, {
             headers: { 'User-Agent': 'imas-music-metadata/1.0' },
-            signal: AbortSignal.timeout(12000),
+            signal: AbortSignal.timeout(35000),
           })
           if (!response.ok) throw Error('HTTP ' + response.status)
           const bytes = await response.arrayBuffer()
