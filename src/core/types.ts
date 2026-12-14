@@ -12,6 +12,7 @@ export type BrandKey =
 export type MediaType = "CD" | "Digital" | "Blu-ray" | "DVD" | "Other"
 
 export interface OfficialTrack {
+  artistsUncurated?: boolean
   id: string
   disc: number
   number: number | null

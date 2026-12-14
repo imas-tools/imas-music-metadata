@@ -63,11 +63,18 @@ export function ReleaseDetailView<D extends OfficialReleaseDetail, T extends Off
     return fields.map(field => {
       const summary = field === "artists" || field === "performers" ? release?.[field] : undefined
       const names = new Set([...(summary ?? []), ...items.flatMap(t => t[field] ?? [])])
+      const uncurated = new Set(field === "artists"
+        ? items.flatMap(t => t.artistsUncurated ? t.artists : [])
+        : [])
       const chip = "rounded-md bg-sky-500/10 px-2 py-1 text-xs"
       return names.size > 0 && <div key={field} className="mt-2 flex items-baseline gap-2">
         <span className="w-9 shrink-0 text-xs opacity-70">{roles[field]}</span>
         <div className="flex flex-wrap gap-1">
-          {Array.from(names, name => onSelectCreator
+          {Array.from(names, name => uncurated.has(name)
+            ? <span key={name} className="rounded-md border border-dashed border-amber-500/60 bg-amber-500/10 px-2 py-1 text-xs">
+                {name} <span className="opacity-70">未规范化</span>
+              </span>
+            : onSelectCreator
             ? <button key={name} type="button" className={chip + " hover:bg-sky-500/25"} onClick={() => onSelectCreator(field === "performers" ? name.replace(/\s+\([^()]*\)$/, "") : name)}>{name}</button>
             : <span key={name} className={chip}>{name}</span>)}
         </div>

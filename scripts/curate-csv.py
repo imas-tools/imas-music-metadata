@@ -63,16 +63,55 @@ def bracket_members(name, date):
     return "members", artists, performers
 
 
+def normalize_artist(name):
+    name = re.sub(r" (?:ver\.|_)$", "", name).rstrip()
+    name = re.sub(r"^THE IDOLM@STE CINDERELLA GIRLS\b", "THE IDOLM@STER CINDERELLA GIRLS", name)
+    balance = name.count("(") + name.count("（") - name.count(")") - name.count("）")
+    while balance < 0 and name.endswith((")", "）")):
+        name = name[:-1].rstrip()
+        balance += 1
+    prefix, _, inner = name.partition("(")
+    if balance == 1 and (roster.canon_unit(prefix) or prefix in roster.large_groups):
+        if "(" in name and inner.count("(") == inner.count(")"):
+            name += ")"
+    return name
+
+
 def match(name, date, title, album):
+    if name in ALIASES or name in ALIASES.values() or roster.canon_unit(name) or name in roster.large_groups:
+        return known(name, date)
+    sides = re.split(r"\+|\s+with\s+", name)
+    if len(sides) > 1:
+        artists, performers = [], []
+        for side in sides:
+            hit = match(side.strip(), date, title, album)
+            if not hit:
+                return None
+            artists.extend(hit[1])
+            performers.extend(hit[2])
+        return "compound", artists, performers
+    pair = re.fullmatch(r"([^()（）]+)[(（]([^()（）]+)役[)）]", name)
+    if pair:
+        va, role = roster.canon_va(pair[1]), roster.canon_role(pair[2])
+        if va and roster.is_valid_va_for_role(role, va):
+            return "cast", [role], [f"{va} ({role})"]
+        return None
+    group = re.fullmatch(r"([^()（）]+)[(（]([^()（）]*[/&][^()（）]*)[)）]", name)
+    if group:
+        roles = [roster.canon_role(token) for token in re.split("[/&]", group[2])]
+        if not all(role in roster.roles for role in roles):
+            return None
+        unit = group[1].strip()
+        pairs = [(role, roster.resolve_va_for_role(role, date)) for role in roles]
+        return "members", [roster.canon_unit(unit) or unit, *roles], roster.build_performers(pairs)
+
     if "[" in name and name.endswith("]"):
         hit = bracket_members(name, date)
         if hit:
             return hit
     if len(name) > 220:
         return None
-    if name in ALIASES.values() or roster.canon_unit(name) or name in roster.large_groups:
-        return known(name, date)
-    parts = re.split("[・、&+]", name)
+    parts = re.split("[・、&]", name)
     if len(parts) > 1:
         artists, performers = [], []
         for part in parts:
@@ -102,8 +141,10 @@ def curate(row, release, unmatched):
         name = re.sub(r" -MC[0-9]+-$", "", LABEL.sub("", name))
         if not name or PROSE.search(name) or (not track and name == row["title"]):
             continue
+        if name.rstrip(")）") == "真美" and artists[-1:] == ["双海亜美"]:
+            name = "双海真美"
         name = ALIASES.get(name, name)
-        hit = match(name, release["release_date"], row["title"] if track else "", release["title"])
+        hit = match(normalize_artist(name), release["release_date"], row["title"] if track else "", release["title"])
         if hit:
             artists.extend(hit[1])
             performers.extend(hit[2])
@@ -114,10 +155,11 @@ def curate(row, release, unmatched):
             )
         ):
             continue
-        elif re.fullmatch(r"[\w#][\w .!@'’ー-]{0,39}", name) and not name.isnumeric():
+        elif " with " not in name and re.fullmatch(r"[\w#][\w .!@'’ー-]{0,39}", name) and not name.isnumeric():
             artists.append(name)
         elif track:
             unmatched[name] += 1
+    artists = ["*(Asterisk)" if a == "＊(Asterisk)" else a for a in artists]
     row["curated_artists"] = SEP.join(dict.fromkeys(artists))
     row["curated_performers"] = SEP.join(dict.fromkeys(performers))
     if track:

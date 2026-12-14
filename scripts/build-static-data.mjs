@@ -98,6 +98,7 @@ for (const t of rows) {
     lyricists: list(t.curated_lyricists || t.lyricists),
     composers: list(t.curated_composers || t.composers),
     arrangers: list(t.curated_arrangers || t.arrangers),
+    ...(t.artists && !t.curated_artists && { artistsUncurated: true }),
     ...(t.artists && { rawArtists: list(t.artists) }),
     ...(t.lyricists && { rawLyricists: list(t.lyricists) }),
     ...(t.composers && { rawComposers: list(t.composers) }),

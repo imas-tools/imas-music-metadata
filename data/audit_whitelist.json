@@ -1,0 +1,11 @@
+{
+  "_description": "Exact, case-sensitive exceptions per curated name. Artists and credits allow legitimate punctuation or studio names. no_va_roles are self-performing roles. Unmatched tracks and missing dates remain visible.",
+  "artists": ["*(Asterisk)", "イヴ・サンタクロース", "M・A・O",
+    "エミリー・スチュアート", "Charlotte・Charlotte", "Sonic Heart (and Signal)", "ザ・ふたりトラベラー"],
+  "no_va_roles": ["灯里愛夏", "レトラ", "上水流宇宙"],
+  "credits": [
+    "R・O・N", "m.c.A・T", "オリバー・グッド", "M・A・O", "Eunsol(1008)",
+    "emon(Tes.)", "諭吉佳作/men", "NBGI", "Arte Refact", "Neuron (Empty old City)",
+    "AYATOMO (MAYSON's PARTY)"
+  ]
+}

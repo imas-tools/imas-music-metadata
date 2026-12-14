@@ -25,6 +25,7 @@
     "build": "node scripts/build-static-data.mjs && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "audit:metadata": "python3 scripts/audit-metadata.py",
     "validate:csv": "python3 scripts/validate-csv.py"
   },
   "peerDependencies": {
