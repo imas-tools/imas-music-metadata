@@ -87,7 +87,7 @@ function readCsv(file) {
   return rows
 }
 
-function load(name, keys) {
+function load(name, keys, beforeOverrides) {
   const rows = brands.flatMap(b => readCsv('brands/' + b + '/' + name + '.csv'))
   const keyOf = row => JSON.stringify(keys.map(k => row[k]))
   const index = new Map()
@@ -95,6 +95,7 @@ function load(name, keys) {
     const key = keyOf(row)
     index.set(key, index.has(key) ? null : row)
   }
+  if (beforeOverrides) beforeOverrides(rows, index, keyOf)
   for (const patch of readCsv('overrides/' + name + '_overrides.csv')) {
     const key = keyOf(patch)
     const target = index.get(key)
@@ -130,7 +131,52 @@ for (const r of load('releases', ['slug'])) {
   details[brand][slug] = release
 }
 
-const rows = load('tracks', ['release_slug', 'disc', 'track_number'])
+const disableEnrichment = process.env.DISABLE_ENRICHMENT === '1' || process.env.IMAS_DISABLE_ENRICHMENT === '1'
+let enrichmentMeta
+const rows = load('tracks', ['release_slug', 'disc', 'track_number'], (trackRows) => {
+  const enrichmentFile = 'enrichment/fujiwarahaji_tracks.csv'
+  if (disableEnrichment || !existsSync(join('data', enrichmentFile))) return
+  const byKey4 = new Map()
+  const key4Of = r => JSON.stringify([r.release_slug, r.disc, r.track_number, r.title])
+  for (const row of trackRows) {
+    const k = key4Of(row)
+    if (!byKey4.has(k)) byKey4.set(k, [])
+    byKey4.get(k).push(row)
+  }
+  let enrichedTracks = 0
+  let latestFetched = ''
+  for (const patch of readCsv(enrichmentFile)) {
+    const targets = byKey4.get(key4Of(patch)) || []
+    for (const target of targets) {
+      let changed = false
+      // Fill ONLY empty official fields; never overwrite official raw or curated values.
+      if (!target.curated_artists && !target.artists && patch.artists) {
+        target.curated_artists = patch.artists
+        changed = true
+        if (!target.curated_performers && patch.performers) target.curated_performers = patch.performers
+      }
+      for (const field of ['lyricists', 'composers', 'arrangers']) {
+        if (!target['curated_' + field] && !target[field] && patch[field]) {
+          target['curated_' + field] = patch[field]
+          changed = true
+        }
+      }
+      if (changed) {
+        enrichedTracks++
+        if (patch.fetched_at && patch.fetched_at > latestFetched) latestFetched = patch.fetched_at
+      }
+    }
+  }
+  if (enrichedTracks > 0) {
+    enrichmentMeta = {
+      source: 'アイマス楽曲DB ふじわらはじめ',
+      url: 'https://fujiwarahaji.me',
+      license: 'CC BY-NC 4.0',
+      fetchedAt: latestFetched || generatedAt.slice(0, 10),
+      enrichedTracks,
+    }
+  }
+})
 for (const t of rows) {
   const { tracks, slug } = catalog.get(t.release_slug)
   const disc = Number(t.disc || 1)
@@ -188,7 +234,9 @@ for (const brand of brands) {
   write('data/brands/' + brand + '.json', details[brand])
 }
 write('data/index.json', {
-  generatedAt, totalReleases: releases.length, totalTracks: rows.length, brandCounts, seriesOrder, releases,
+  generatedAt, totalReleases: releases.length, totalTracks: rows.length, brandCounts, seriesOrder,
+  ...(enrichmentMeta && { enrichment: enrichmentMeta }),
+  releases,
 })
 write('data/recent.json', { generatedAt, items })
 writePeople()

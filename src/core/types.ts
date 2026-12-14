@@ -73,12 +73,21 @@ export interface OfficialRecentUpdateItem {
 
 export type SeriesOrderMap = Partial<Record<BrandKey, Partial<Record<MediaType, string[]>>>>
 
+export interface CatalogEnrichmentAttribution {
+  source: string
+  url: string
+  license: string
+  fetchedAt: string
+  enrichedTracks: number
+}
+
 export interface CatalogIndexData {
   generatedAt: string
   totalReleases: number
   totalTracks: number
   brandCounts: Partial<Record<BrandKey, number>>
   seriesOrder?: SeriesOrderMap
+  enrichment?: CatalogEnrichmentAttribution
   releases: OfficialReleaseSummary[]
 }
 

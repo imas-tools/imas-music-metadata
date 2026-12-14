@@ -4,6 +4,7 @@ public/data/
 public/covers/
 .cover-cache/
 .imas_cache/
+.fujiwarahaji_cache/
 scraper/.venv/
 __pycache__/
 *.py[cod]

@@ -75,6 +75,23 @@ def validate(root):
                 raise ValueError(f"series_order.csv: duplicate entry {key}")
             seen_series.add(key)
 
+    enrichment_path = root / "enrichment" / "fujiwarahaji_tracks.csv"
+    if enrichment_path.exists():
+        enrichment_cols = [
+            "release_slug", "disc", "track_number", "title",
+            "artists", "performers", "lyricists", "composers", "arrangers",
+            "fh_song_id", "fh_disc_id", "fetched_at",
+        ]
+        track_keys = {(t["release_slug"], t["disc"], t["track_number"], t["title"]) for t in tracks}
+        seen_enrich = set()
+        for row in read_csv(enrichment_path, enrichment_cols):
+            key = (row["release_slug"], row["disc"], row["track_number"], row["title"])
+            if key not in track_keys:
+                raise ValueError(f"fujiwarahaji_tracks.csv: unknown track key {key}")
+            if key in seen_enrich:
+                raise ValueError(f"fujiwarahaji_tracks.csv: duplicate track key {key}")
+            seen_enrich.add(key)
+
     folder = root / "overrides"
     for path in folder.glob("*.csv"):
         if path.name not in ("releases_overrides.csv", "tracks_overrides.csv"):

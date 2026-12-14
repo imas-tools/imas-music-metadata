@@ -29,6 +29,14 @@ Edit `data/brands/<brand>/releases.csv` for release metadata or `tracks.csv` for
 
 保留原始署名列中的官网文本。用 `scripts/curate-csv.py` 整理 `curated_*` 列，核对歌手、声优与创作者后再提交；可运行 `npm run audit:metadata` 自动巡检元数据异常。详情页可勾选“显示官网原始文本”对照有差异的署名。需要更新系列顺序时，运行 `python3 scripts/sync-series-order.py` 同步 `data/series_order.csv`，再运行 `npm run validate:csv`。
 
+## 第三方元数据补充与署名 / Data Enrichment & Attribution
+
+`data/brands/` 仅保存官方页面抓取与清洗后的元数据。为了补齐官网缺失的曲目作词 / 作曲 / 编曲与单轨参唱信息，本仓库在独立的 `data/enrichment/fujiwarahaji_tracks.csv` 中提供对齐自 **[アイマス楽曲DB ふじわらはじめ](https://fujiwarahaji.me)**（API v4）的补充层：
+
+- **补充层协议**：[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)（详见 `data/enrichment/LICENSE-CC-BY-NC-4.0.md`）。构建优先级为 `data/overrides/` > 官方 `data/brands/` > `data/enrichment/`，仅填补官网空白字段。
+- **纯官方构建开关**：设置 `DISABLE_ENRICHMENT=1 npm run build` 可跳过 `data/enrichment/`，仅使用官方数据构建。
+- **礼貌增量同步**：`python3 scripts/sync-fujiwarahaji.py --delay 1.0 --write`（带本地缓存与自定义 `User-Agent`，请勿高并发请求上游）。
+
 构建前可设置 `VITE_GITHUB_REPO_URL`。Edit links target the main branch of `https://github.com/imas-tools/imas-music-metadata` by default.
 
 ## 嵌入 / Embedding

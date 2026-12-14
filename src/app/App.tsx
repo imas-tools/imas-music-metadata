@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { ArrowLeft, Disc3, Github } from "lucide-react"
 import { DiscographyView, PeopleDirectoryView, PersonDetailView, RecentUpdatesView, ReleaseDetailView, type NavigationAdapter } from "../components"
-import type { CatalogIndexData, OfficialRecentUpdateItem, OfficialReleaseDetail, PeopleIndexData, PersonDetail } from "../core"
+import type { CatalogEnrichmentAttribution, CatalogIndexData, OfficialRecentUpdateItem, OfficialReleaseDetail, PeopleIndexData, PersonDetail } from "../core"
 import { loadArtistIndex, loadIndex, loadCovers, loadDetail, loadPeopleIndex, loadPersonDetail, loadRecent } from "./data-source"
 
 const repo = (import.meta.env.VITE_GITHUB_REPO_URL || "https://github.com/imas-tools/imas-music-metadata").replace(/\/+$/, "")
@@ -81,6 +81,10 @@ async function readPage(path: string): Promise<Page> {
 
 export function App() {
   const [page, setPage] = useState<Page>()
+  const [enrichment, setEnrichment] = useState<CatalogEnrichmentAttribution>()
+  useEffect(() => {
+    loadIndex().then(index => setEnrichment(index.enrichment)).catch(() => {})
+  }, [])
   useEffect(() => {
     let version = 0
     async function navigate() {
@@ -151,5 +155,13 @@ export function App() {
           }} />
       </>}
     </main>
+    <footer className="mt-16 border-t border-slate-400/25 pt-6 text-xs leading-relaxed opacity-70">
+      <p>发行目录整理自各企划官方网站，本站点为非官方资料项目，与各版权及唱片公司无直接关联。</p>
+      {enrichment && <p className="mt-1">
+        部分曲目词曲编与单轨参唱信息补充自{" "}
+        <a href={enrichment.url} target="_blank" rel="noreferrer" className="underline hover:opacity-100">{enrichment.source}</a>
+        {" "}({enrichment.license} · 数据采集日期 {enrichment.fetchedAt} · 补充 {enrichment.enrichedTracks.toLocaleString("ja-JP")} 条音轨)。
+      </p>}
+    </footer>
   </div>
 }

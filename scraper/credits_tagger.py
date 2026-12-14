@@ -20,6 +20,7 @@ IM@S 曲库作词（LYRICIST）/ 作曲（COMPOSER）/ 编曲（ARRANGER）严�
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import re
 import sqlite3
@@ -83,7 +84,7 @@ STUDIO_SUFFIX_RE = re.compile(
     r"Relic\s*Lyric,?\s*inc\.?|Smile\s*Publishers\s*Ltd\.?|LIVE\s*LAB\.?|TRIFRONTIER|"
     r"ESTIMATE|Nostal?r?gic\s*Orchestra|APDREAM|FirstCall|Hifumi,?\s*inc\.?|"
     r"from\s*Jam9|IOSYS|PSYCHIC\s*LOVER|fhána|"
-    r"Strings|Orchestra|編曲|平山大介・福山整|SUPALOVE|SCOOP\s*MUSIC|F\.M\.F|"
+    r"Strings|Orchestra|編曲|弦編曲|ストリングスアレンジ|ストリングス編曲|ブラス編曲|コーラスアレンジ|平山大介・福山整|SUPALOVE|SCOOP\s*MUSIC|F\.M\.F|"
     r"Sound\s*City|VERYGOO|agehasprings(?:\s*Party)?|LOVE\s*ANNEX|KADOKAWA|Lantis|TOY['’]S\s*FACTORY|"
     r"CWF|INCS\s*toenter|Peak\s*A\s*Soul\+?|HOVERBOARD(?:,?\s*Inc\.?)?|Star\s*Jam\s*Corporation|"
     r"onetrap\s*inc\.?|Sony\s*Music\s*Publishing|USM|ZENTA|"
@@ -164,6 +165,23 @@ VERSION_PAREN_RE = re.compile(
     r")[^)\]）】]*[\)\]）】]",
     re.I,
 )
+REMIX_SKIP_ARR_RE = re.compile(
+    r"(?<!solo\s)(?<!ソロ)(?<!ソロ・)(?:remix|リミックス)|arrange|アレンジ|8-?bit|piano\s*ver|acoustic|re-?mix|リアレンジ",
+    re.I,
+)
+TRAIL_SOLO_REMIX_RE = re.compile(r"(?:\s+|[〜~]\s*)[^〜~()（）\[\]]{1,25}?ソロ[・\s]*リミックス\s*[〜~]?\s*$")
+TRAIL_DASH_VER_RE = re.compile(
+    r"\s*[-－〜~]\s*[^-－〜~]{1,40}?(?:mix|バージョン|ver\.?|version|colors)\s*[-－〜~]\s*$",
+    re.I,
+)
+TRAIL_BARE_VER_RE = re.compile(
+    r"(?:\s+|(?<=[)）]))[^()（）\[\]]{1,30}?\s*(?:solo\s*ver\.?|ver\.?|バージョン)\s*$",
+    re.I,
+)
+TRAIL_UTA_RE = re.compile(r"\s*歌[:：].*$")
+SIDEM_PREFIX_QUOTE_RE = re.compile(r"^[^「]+?[\(（]\s*cv\.?[^)）]+[\)）]\s*「([^」]+)」$", re.I)
+SIDEM_SLASH_CV_RE = re.compile(r"^(.+?)\s*[/／]\s*[^/／]+?[\(（]\s*cv\.?[^)）]+[\)）]\s*$", re.I)
+
 PUNCT_SPACE_RE = re.compile(r"[\s　・･·!！?？~〜～\-‐―－'’\"“”.,、。:：;；/／&＆×+＋☆★♪♥♡]+")
 
 
@@ -195,11 +213,21 @@ def dedup_preserve(items: list[str]) -> list[str]:
 
 def norm_song_title(title: str) -> str:
     s = unicodedata.normalize("NFKC", title or "").lower().strip()
-    # 连续剥离多层尾部版本括号，如 "Song (M@STER VERSION) (Off Vocal)"
+    mq = SIDEM_PREFIX_QUOTE_RE.match(s)
+    if mq:
+        s = mq.group(1).strip()
+    ms = SIDEM_SLASH_CV_RE.match(s)
+    if ms:
+        s = ms.group(1).strip()
+    s = TRAIL_UTA_RE.sub("", s).strip()
+    # 连续剥离多层尾部版本括号与无括号版本后缀，如 "Song (M@STER VERSION) (Off Vocal)" / "Song 島村卯月ソロ・リミックス"
     prev = None
     while prev != s:
         prev = s
         s = VERSION_PAREN_RE.sub("", s).strip()
+        s = TRAIL_SOLO_REMIX_RE.sub("", s).strip()
+        s = TRAIL_DASH_VER_RE.sub("", s).strip()
+        s = TRAIL_BARE_VER_RE.sub("", s).strip()
     s = PUNCT_SPACE_RE.sub("", s)
     return s
 
@@ -333,25 +361,13 @@ def is_non_song_for_backfill(title: str, album: str, rel_path: str) -> str | Non
     return None
 
 
-def build_catalog_credit_index(catalog_db: Path):
+def build_catalog_credit_index(catalog_db: Path | None, metadata_data_dir: Path | None = None):
     """
-    从 catalog.db 构建两级查找表（全部经过 clean_credit_list 归一）：
+    从 catalog.db 和/或 imas-music-metadata/data (官方 CSV + enrichment + overrides) 构建两级查找表（全部经过 clean_credit_list 归一）：
       1. by_cat_title[(norm_cat, norm_title)] -> {role: list[str]}
       2. by_alb_title[(norm_album, norm_title)] -> {role: list[str]}
       3. by_title_unique[norm_title] -> {role: list[str]}（仅当该曲名在全库该角色下唯一无冲突时收录）
     """
-    conn = sqlite3.connect(f"file:{catalog_db}?mode=ro", uri=True)
-    conn.row_factory = sqlite3.Row
-    rel_rows = conn.execute("SELECT id, title, catalog_numbers FROM releases").fetchall()
-    rel_meta: dict[int, tuple[str, list[str]]] = {}
-    for r in rel_rows:
-        cats_raw = json.loads(r["catalog_numbers"] or "[]")
-        cats = [norm_catalog(c) for c in cats_raw if c]
-        rel_meta[r["id"]] = (norm_album_title(r["title"] or ""), [c for c in cats if c])
-
-    trows = conn.execute("SELECT release_id, title, composers, lyricists, arrangers FROM tracks").fetchall()
-    conn.close()
-
     by_cat_title: dict[tuple[str, str], dict[str, Counter[tuple[str, ...]]]] = defaultdict(
         lambda: {"composer": Counter(), "lyricist": Counter(), "arranger": Counter()}
     )
@@ -362,14 +378,11 @@ def build_catalog_credit_index(catalog_db: Path):
         lambda: {"composer": Counter(), "lyricist": Counter(), "arranger": Counter()}
     )
 
-    col_to_role = [("composers", "composer"), ("lyricists", "lyricist"), ("arrangers", "arranger")]
-    for tr in trows:
-        nt = norm_song_title(tr["title"] or "")
+    def _add_track(title_raw: str, alb_norm: str, cats: list[str], role_vals: dict[str, list[str]]) -> None:
+        nt = norm_song_title(title_raw)
         if not nt:
-            continue
-        alb_norm, cats = rel_meta.get(tr["release_id"], ("", []))
-        for col, role in col_to_role:
-            raw_arr = json.loads(tr[col] or "[]")
+            return
+        for role, raw_arr in role_vals.items():
             cleaned = clean_credit_list(raw_arr)
             if not cleaned:
                 continue
@@ -379,6 +392,84 @@ def build_catalog_credit_index(catalog_db: Path):
                 by_alb_title[(alb_norm, nt)][role][key_t] += 1
             for c in cats:
                 by_cat_title[(c, nt)][role][key_t] += 1
+
+    col_to_role = [("composers", "composer"), ("lyricists", "lyricist"), ("arrangers", "arranger")]
+
+    if metadata_data_dir and (metadata_data_dir / "brands").is_dir():
+        rel_meta_csv: dict[str, tuple[str, list[str]]] = {}
+        tracks_list: list[dict[str, str]] = []
+        tracks_by_key4: dict[tuple[str, str, str, str], list[dict[str, str]]] = defaultdict(list)
+        tracks_by_key3: dict[tuple[str, str, str], dict[str, str] | None] = {}
+        for brand_dir in sorted((metadata_data_dir / "brands").iterdir()):
+            if not brand_dir.is_dir():
+                continue
+            rel_csv = brand_dir / "releases.csv"
+            trk_csv = brand_dir / "tracks.csv"
+            if rel_csv.exists():
+                with rel_csv.open(encoding="utf-8", newline="") as f:
+                    for r in csv.DictReader(f):
+                        cats = [norm_catalog(c) for c in (r.get("catalog_numbers") or "").split(" | ") if c.strip()]
+                        rel_meta_csv[r["slug"]] = (norm_album_title(r.get("title") or ""), [c for c in cats if c])
+            if trk_csv.exists():
+                with trk_csv.open(encoding="utf-8", newline="") as f:
+                    for t in csv.DictReader(f):
+                        row = dict(t)
+                        tracks_list.append(row)
+                        k4 = (row["release_slug"], row["disc"], row["track_number"], row["title"])
+                        tracks_by_key4[k4].append(row)
+                        k3 = (row["release_slug"], row["disc"], row["track_number"])
+                        tracks_by_key3[k3] = None if k3 in tracks_by_key3 else row
+
+        # Merge fujiwarahaji enrichment (ONLY empty official fields; keyed by 4-tuple including title!)
+        enrich_csv = metadata_data_dir / "enrichment" / "fujiwarahaji_tracks.csv"
+        if enrich_csv.exists():
+            with enrich_csv.open(encoding="utf-8", newline="") as f:
+                for patch in csv.DictReader(f):
+                    targets = tracks_by_key4.get(
+                        (patch["release_slug"], patch["disc"], patch["track_number"], patch["title"]),
+                        [],
+                    )
+                    for target in targets:
+                        for col, _ in col_to_role:
+                            if not target.get("curated_" + col) and not target.get(col) and patch.get(col):
+                                target["curated_" + col] = patch[col]
+
+        # Apply manual overrides LAST (highest priority; strictly non-ambiguous 3-tuple)
+        override_csv = metadata_data_dir / "overrides" / "tracks_overrides.csv"
+        if override_csv.exists():
+            with override_csv.open(encoding="utf-8", newline="") as f:
+                for patch in csv.DictReader(f):
+                    target = tracks_by_key3.get((patch["release_slug"], patch["disc"], patch["track_number"]))
+                    if not target:
+                        continue
+                    for field, val in patch.items():
+                        if val and field not in ("release_slug", "disc", "track_number"):
+                            target[field] = "" if val == "__CLEAR__" else val
+
+        for t in tracks_list:
+            alb_norm, cats = rel_meta_csv.get(t["release_slug"], ("", []))
+            role_vals: dict[str, list[str]] = {}
+            for col, role in col_to_role:
+                cell = t.get("curated_" + col) or t.get(col) or ""
+                role_vals[role] = [x for x in cell.split(" | ") if x.strip()]
+            _add_track(t.get("title") or "", alb_norm, cats, role_vals)
+    elif catalog_db and catalog_db.exists():
+        conn = sqlite3.connect(f"file:{catalog_db}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        rel_rows = conn.execute("SELECT id, title, catalog_numbers FROM releases").fetchall()
+        rel_meta: dict[int, tuple[str, list[str]]] = {}
+        for r in rel_rows:
+            cats_raw = json.loads(r["catalog_numbers"] or "[]")
+            cats = [norm_catalog(c) for c in cats_raw if c]
+            rel_meta[r["id"]] = (norm_album_title(r["title"] or ""), [c for c in cats if c])
+
+        trows = conn.execute("SELECT release_id, title, composers, lyricists, arrangers FROM tracks").fetchall()
+        conn.close()
+
+        for tr in trows:
+            alb_norm, cats = rel_meta.get(tr["release_id"], ("", []))
+            role_vals = {role: json.loads(tr[col] or "[]") for col, role in col_to_role}
+            _add_track(tr["title"] or "", alb_norm, cats, role_vals)
 
     # 收敛为严格无冲突查找表
     def _only_if_unique(counter_map: dict[str, Counter[tuple[str, ...]]]) -> dict[str, list[str]]:
@@ -639,6 +730,7 @@ def rollback_from_log(log_path: Path) -> tuple[int, int]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="IM@S 曲库作词/作曲/编曲严格清洗与补全工具")
     parser.add_argument("--catalog-db", default="./data/catalog.db")
+    parser.add_argument("--metadata-data-dir", default="", help="可选：imas-music-metadata/data 目录（含官方 CSV + enrichment + overrides）")
     parser.add_argument("--navidrome-db", default="/var/lib/navidrome/navidrome.db")
     parser.add_argument("--music-root", default="/path/to/music")
     parser.add_argument("--dry-run", action="store_true", help="仅预览统计与导出计划（默认）")
@@ -663,7 +755,10 @@ def main() -> int:
         return 0 if failed == 0 else 1
 
     ID3_cls, _, _, _, _, MP4_cls, _ = _import_mutagen()
-    cat_exact, alb_exact, title_unique, conflicts = build_catalog_credit_index(Path(args.catalog_db))
+    cat_exact, alb_exact, title_unique, conflicts = build_catalog_credit_index(
+        Path(args.catalog_db) if args.catalog_db else None,
+        Path(args.metadata_data_dir) if args.metadata_data_dir else None,
+    )
     print(
         f"官方索引就绪：品番精确项 {len(cat_exact)}，专辑精确项 {len(alb_exact)}，"
         f"全库无冲突曲名 {len(title_unique)}，跳过同名冲突 {len(conflicts)}",
@@ -769,7 +864,7 @@ def main() -> int:
             elif cand_alb and role in cand_alb:
                 val = cand_alb[role]
                 tier = "t1_album"
-            elif cand_tit and role in cand_tit:
+            elif cand_tit and role in cand_tit and not (role == "arranger" and REMIX_SKIP_ARR_RE.search(title)):
                 val = cand_tit[role]
                 tier = "t2_title"
 
