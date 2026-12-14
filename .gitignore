@@ -1,0 +1,13 @@
+node_modules/
+dist/
+public/data/
+public/covers/
+.cover-cache/
+.imas_cache/
+scraper/.venv/
+__pycache__/
+*.py[cod]
+*.db
+*.db-shm
+*.db-wal
+.DS_Store

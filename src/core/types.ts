@@ -1,0 +1,72 @@
+export type BrandKey =
+  | "765pro"
+  | "dearly_stars"
+  | "cinderella_girls"
+  | "million_live"
+  | "sidem"
+  | "shiny_colors"
+  | "gakuen"
+  | "va_liv"
+  | "cross_brand"
+
+export type MediaType = "CD" | "Digital" | "Blu-ray" | "DVD" | "Other"
+
+export interface OfficialTrack {
+  id: string
+  disc: number
+  number: number | null
+  title: string
+  artists: string[]
+  lyricists: string[]
+  composers: string[]
+  arrangers: string[]
+  isOffVocal: boolean
+  isDrama: boolean
+  isOptional: boolean
+}
+
+export interface OfficialReleaseSummary {
+  slug: string
+  canonicalKey: string
+  brand: BrandKey
+  brandLabel: string
+  label: string
+  source: string
+  url: string
+  title: string
+  series: string
+  mediaType: MediaType
+  catalogNumbers: string[]
+  releaseDate: string
+  coverImageUrl: string
+  artists: string[]
+  creators?: string[]
+  totalTracks: number
+  contentUpdatedAt: string
+  firstSeenAt: string
+}
+
+export interface OfficialReleaseDetail extends OfficialReleaseSummary {
+  alternateUrls: string[]
+  priceJpy: number | null
+  releaseDateRaw: string
+  tracks: OfficialTrack[]
+}
+
+export interface OfficialRecentUpdateItem {
+  detectedAt: string
+  releaseSlug: string
+  brand: BrandKey
+  brandLabel: string
+  title: string
+  changeType: string
+  summary: string
+}
+
+export interface CatalogIndexData {
+  generatedAt: string
+  totalReleases: number
+  totalTracks: number
+  brandCounts: Partial<Record<BrandKey, number>>
+  releases: OfficialReleaseSummary[]
+}

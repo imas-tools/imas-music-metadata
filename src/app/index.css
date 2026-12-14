@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --background: #f8fafc;
+  --foreground: #172033;
+  font-family: system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f172a;
+    --foreground: #e2e8f0;
+  }
+}
+body {
+  background: var(--background);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+button, select, input[type="checkbox"] { cursor: pointer; }
+input { accent-color: #0284c7; }
+option { background: var(--background); }
