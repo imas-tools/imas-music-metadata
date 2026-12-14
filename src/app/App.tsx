@@ -6,7 +6,7 @@ import { DiscographyView, RecentUpdatesView, ReleaseDetailView, type NavigationA
 import type { CatalogIndexData, OfficialRecentUpdateItem, OfficialReleaseDetail } from "../core"
 import { loadArtistIndex, loadIndex, loadCovers, loadDetail, loadRecent } from "./data-source"
 
-const repo = (import.meta.env.VITE_GITHUB_REPO_URL || "https://github.com/darwintree/imas-music-metadata").replace(/\/+$/, "")
+const repo = (import.meta.env.VITE_GITHUB_REPO_URL || "https://github.com/imas-tools/imas-music-metadata").replace(/\/+$/, "")
 const edit = (detail: OfficialReleaseDetail, file: "releases" | "tracks") =>
   `${repo}/edit/main/data/brands/${detail.brand}/${file}.csv`
 

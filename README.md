@@ -19,17 +19,17 @@ npm run preview
 将 `dist/` 内容部署至静态站点。相对路径与哈希路由支持 GitHub Pages 子目录。
 Deploy the contents of `dist/` to a static host. Routes include `#/`, `#/recent` and `#/release/<slug>`.
 
-默认使用官方封面。运行 `CACHE_COVERS=1 npm run build` 可缓存最长边 180 px 的 WebP 缩略图。
-This optional build downloads low-resolution jacket thumbnails. Missing thumbnails fall back to the original URL, then a placeholder.
+默认使用官方封面。运行 `CACHE_COVERS=1 npm run build` 可缓存最长边 180 px 的低清 WebP 缩略图（开启后仅加载本地缩略图，缺失项直接显示占位卡片，不回退外链）。
+This optional build downloads low-resolution WebP thumbnails (`180px`). When enabled, missing thumbnails render a placeholder directly without falling back to external URLs.
 
 ## 纠错 / CSV corrections
 
 在详情页点击纠错链接，按发行物 slug 定位记录。修改后提交 GitHub PR，附官方来源。
 Edit `data/brands/<brand>/releases.csv` for release metadata or `tracks.csv` for track credits. Match `slug` to `release_slug`, preserve headers and separate names with ` | `. Run `npm run validate:csv` and include an official source in your PR.
 
-保留原始署名列中的官网文本。用 `scripts/curate-csv.py` 整理 `curated_*` 列，核对歌手、声优与创作者后再提交。详情页可勾选“显示官网原始文本”对照有差异的署名。需要更新系列顺序时，运行 `python3 scripts/sync-series-order.py` 同步 `data/series_order.csv`，再运行 `npm run validate:csv`。
+保留原始署名列中的官网文本。用 `scripts/curate-csv.py` 整理 `curated_*` 列，核对歌手、声优与创作者后再提交；可运行 `npm run audit:metadata` 自动巡检元数据异常。详情页可勾选“显示官网原始文本”对照有差异的署名。需要更新系列顺序时，运行 `python3 scripts/sync-series-order.py` 同步 `data/series_order.csv`，再运行 `npm run validate:csv`。
 
-构建前可设置 `VITE_GITHUB_REPO_URL`。Edit links target the main branch of `https://github.com/darwintree/imas-music-metadata` by default.
+构建前可设置 `VITE_GITHUB_REPO_URL`。Edit links target the main branch of `https://github.com/imas-tools/imas-music-metadata` by default.
 
 ## 嵌入 / Embedding
 
