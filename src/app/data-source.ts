@@ -42,7 +42,8 @@ export async function loadArtistIndex(): Promise<CatalogIndexData> {
   const releases = index.releases.map(release => {
     const tracks = details.get(release.brand)?.[release.slug]?.tracks ?? []
     const artists = new Set([...release.artists, ...tracks.flatMap(track => track.artists)])
-    return {...release, artists: [...artists]}
+    const performers = new Set([...(release.performers ?? []), ...tracks.flatMap(track => track.performers ?? [])])
+    return {...release, artists: [...artists], performers: [...performers]}
   })
   return {...index, releases}
 }

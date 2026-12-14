@@ -27,6 +27,8 @@ This optional build downloads low-resolution jacket thumbnails. Missing thumbnai
 在详情页点击纠错链接，按发行物 slug 定位记录。修改后提交 GitHub PR，附官方来源。
 Edit `data/brands/<brand>/releases.csv` for release metadata or `tracks.csv` for track credits. Match `slug` to `release_slug`, preserve headers and separate names with ` | `. Run `npm run validate:csv` and include an official source in your PR.
 
+保留原始署名列中的官网文本。用 `scripts/curate-csv.py` 整理 `curated_*` 列，核对歌手、声优与创作者后再提交。详情页可勾选“显示官网原始文本”对照有差异的署名。需要更新系列顺序时，运行 `python3 scripts/sync-series-order.py` 同步 `data/series_order.csv`，再运行 `npm run validate:csv`。
+
 构建前可设置 `VITE_GITHUB_REPO_URL`。Edit links target the main branch of `https://github.com/darwintree/imas-music-metadata` by default.
 
 ## 嵌入 / Embedding

@@ -12,7 +12,16 @@ BRANDS, RELEASE, TRACK, RECENT, read_csv, merge = (
 )
 
 
+def check_curated(row):
+    for field in ("artists", "lyricists", "composers", "arrangers"):
+        if not row.get(field) and row.get("curated_" + field):
+            raise ValueError(f"Curated {field} without raw credit on {row['title']}")
+    if not row["artists"] and row["curated_performers"]:
+        raise ValueError(f"Performers without artists on {row['title']}")
+
+
 def check_release(row, brand):
+    check_curated(row)
     if row["brand"] not in BRANDS or row["brand"] != brand:
         raise ValueError(f"{row['slug']}: invalid brand {row['brand']}")
     if row["media_type"] not in ("CD", "Digital", "Blu-ray", "DVD", "Other"):
@@ -43,6 +52,7 @@ def validate(root):
             for key in ("disc", "track_number"):
                 if row[key] and not re.fullmatch(r"[+-]?[0-9]+", row[key]):
                     raise ValueError(f"{slug}: invalid {key} {row[key]!r}")
+            check_curated(row)
             tracks.append(row)
 
     for row in read_csv(root / "recent_changes.csv", RECENT):
@@ -74,6 +84,7 @@ def validate(root):
     for row in releases.values():
         check_release(row, row["brand"])
     for track in tracks:
+        check_curated(track)
         counts[releases[track["release_slug"]]["brand"]] += 1
     totals = Counter(row["brand"] for row in releases.values())
     for brand in BRANDS:

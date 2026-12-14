@@ -74,7 +74,8 @@ for (const r of load('releases', ['slug'])) {
   const release = {
     slug, canonicalKey: r.canonical_key, brand, brandLabel: labels[brand], label, source,
     url, title, series, mediaType: r.media_type, catalogNumbers: list(r.catalog_numbers),
-    releaseDate: r.release_date, coverImageUrl: r.cover_image_url, artists: list(r.artists),
+    releaseDate: r.release_date, coverImageUrl: r.cover_image_url, artists: list(r.curated_artists || r.artists),
+    rawArtists: list(r.artists), performers: list(r.curated_performers),
     contentUpdatedAt: r.content_updated_at, firstSeenAt: r.first_seen_at,
     alternateUrls: list(r.alternate_urls), priceJpy: r.price_jpy ? Number(r.price_jpy) : null,
     releaseDateRaw: r.release_date_raw, tracks: [],
@@ -93,15 +94,23 @@ for (const t of rows) {
   tracks.push({
     id: [slug, disc, tracks.length].join(':'), disc,
     number: t.track_number ? Number(t.track_number) : null, title: t.title,
-    artists: list(t.artists), lyricists: list(t.lyricists), composers: list(t.composers),
-    arrangers: list(t.arrangers), isOffVocal, isDrama, isOptional: isDrama || isOffVocal,
+    artists: list(t.curated_artists || t.artists), performers: list(t.curated_performers),
+    lyricists: list(t.curated_lyricists || t.lyricists),
+    composers: list(t.curated_composers || t.composers),
+    arrangers: list(t.curated_arrangers || t.arrangers),
+    ...(t.artists && { rawArtists: list(t.artists) }),
+    ...(t.lyricists && { rawLyricists: list(t.lyricists) }),
+    ...(t.composers && { rawComposers: list(t.composers) }),
+    ...(t.arrangers && { rawArrangers: list(t.arrangers) }),
+    isOffVocal, isDrama, isOptional: isDrama || isOffVocal,
   })
 }
 for (const release of catalog.values()) {
   release.totalTracks = release.tracks.length
   release.creators = [...new Set(release.tracks.flatMap(t =>
     [...t.lyricists, ...t.composers, ...t.arrangers]))].sort()
-  const { tracks, alternateUrls, priceJpy, releaseDateRaw, ...summary } = release
+  const { tracks, rawArtists, alternateUrls, priceJpy, releaseDateRaw, ...summary } = release
+  summary.performers = [...new Set([...release.performers, ...tracks.flatMap(t => t.performers)])].sort()
   releases.push(summary)
 }
 

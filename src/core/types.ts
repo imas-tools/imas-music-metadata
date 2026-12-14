@@ -17,6 +17,11 @@ export interface OfficialTrack {
   number: number | null
   title: string
   artists: string[]
+  performers?: string[]
+  rawArtists?: string[]
+  rawLyricists?: string[]
+  rawComposers?: string[]
+  rawArrangers?: string[]
   lyricists: string[]
   composers: string[]
   arrangers: string[]
@@ -40,6 +45,7 @@ export interface OfficialReleaseSummary {
   releaseDate: string
   coverImageUrl: string
   artists: string[]
+  performers?: string[]
   creators?: string[]
   totalTracks: number
   contentUpdatedAt: string
@@ -47,6 +53,7 @@ export interface OfficialReleaseSummary {
 }
 
 export interface OfficialReleaseDetail extends OfficialReleaseSummary {
+  rawArtists?: string[]
   alternateUrls: string[]
   priceJpy: number | null
   releaseDateRaw: string

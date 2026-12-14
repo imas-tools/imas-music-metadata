@@ -135,7 +135,7 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
 
   const remote = !!onQueryChange
   const index = useMemo(() => remote ? [] : releases.map(r =>
-    [r.title, r.series, ...r.catalogNumbers, ...r.artists, ...r.creators ?? []].map(normText).join(" ")
+    [r.title, r.series, ...r.catalogNumbers, ...r.artists, ...(r.performers ?? []), ...(r.creators ?? [])].map(normText).join(" ")
   ), [remote, releases])
   const rows = useMemo(() => {
     if (remote) return releases
@@ -211,7 +211,7 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
     <div className="flex flex-wrap items-center gap-3 text-sm">
       <label className="flex min-w-52 flex-1 items-center gap-2 rounded-lg border border-slate-400/50 px-3 py-2 focus-within:ring-2">
         <Search size={16} />
-        <input type="search" className="w-full outline-none" aria-label="搜索" placeholder="标题、系列、品番、歌手或创作者" value={q} onChange={e => update({q:e.target.value})} />
+        <input type="search" className="w-full outline-none" aria-label="搜索" placeholder="标题、系列、品番、歌手、声优或创作者" value={q} onChange={e => update({q:e.target.value})} />
       </label>
       <select aria-label="媒体类型" className="rounded-lg border border-slate-400/50 p-2" value={mediaType}
         onChange={e => update({mediaType:e.target.value as DiscographyQuery["mediaType"]})}>

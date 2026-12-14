@@ -10,10 +10,13 @@ from contextlib import closing
 from pathlib import Path
 
 BRANDS = "765pro dearly_stars cinderella_girls million_live sidem shiny_colors gakuen va_liv cross_brand".split()
-RELEASE = ("slug canonical_key brand label source url alternate_urls title series media_type "
+RAW_RELEASE = ("slug canonical_key brand label source url alternate_urls title series media_type "
            "catalog_numbers release_date release_date_raw price_jpy cover_image_url artists "
            "first_seen_at content_updated_at").split()
-TRACK = "release_slug disc track_number title artists lyricists composers arrangers".split()
+RAW_TRACK = "release_slug disc track_number title artists lyricists composers arrangers".split()
+RELEASE = RAW_RELEASE + ["curated_artists", "curated_performers"]
+TRACK = RAW_TRACK + ["curated_artists", "curated_performers", "curated_lyricists",
+                     "curated_composers", "curated_arrangers"]
 RECENT = "detected_at release_slug brand title change_type summary".split()
 LISTS = set("alternate_urls catalog_numbers artists lyricists composers arrangers".split())
 
@@ -151,7 +154,7 @@ def snapshot(db):
     db.row_factory = sqlite3.Row
     db.execute("BEGIN")
     columns = {r[1] for r in db.execute("PRAGMA table_info(releases)")}
-    fields = ", ".join(k for k in RELEASE if k in columns)
+    fields = ", ".join(k for k in RAW_RELEASE if k in columns)
     records = [dict(r) for r in db.execute(f"SELECT id, {fields} FROM releases ORDER BY canonical_key")]
     used = {r["slug"].lower() for r in records if r.get("slug")}
     releases = {}
@@ -169,7 +172,7 @@ def snapshot(db):
         releases[record["id"]] = row
 
     tracks = []
-    for record in db.execute(f"SELECT release_id, {', '.join(TRACK[1:])} FROM tracks"):
+    for record in db.execute(f"SELECT release_id, {', '.join(RAW_TRACK[1:])} FROM tracks"):
         row = public_row(dict(record), TRACK)
         row["release_slug"] = releases[record["release_id"]]["slug"]
         tracks.append(row)

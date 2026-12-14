@@ -7,8 +7,28 @@ import type { CoverUrlResolver, ReleaseDetailExtensions } from "./types"
 import { CoverImage } from "./CoverImage"
 import { BrandBadge, formatJpDate } from "./BrandBadge"
 
-const roles = { artists: "歌", lyricists: "作詞", composers: "作曲", arrangers: "編曲" }
+const roles = { artists: "歌", performers: "声优", lyricists: "作詞", composers: "作曲", arrangers: "編曲" }
 const fields = Object.keys(roles) as (keyof typeof roles)[]
+
+const rawFields = [
+  ["artists", "rawArtists"], ["lyricists", "rawLyricists"],
+  ["composers", "rawComposers"], ["arrangers", "rawArrangers"]
+] as const
+
+type CreditField = typeof rawFields[number][number]
+
+function rawCredits(item: Partial<Pick<OfficialTrack, CreditField>>) {
+  const rows = rawFields.flatMap(([field, rawField]) => {
+    const raw = item[rawField]
+    const names = item[field] ?? []
+    if (!raw || (raw.length === names.length && raw.every((name, i) => name === names[i]))) return []
+    return <div key={field}>{roles[field]} · {raw.join(" | ") || "—"}</div>
+  })
+  return rows.length ? <div className="mt-2 whitespace-pre-wrap break-words border-l-2 border-slate-400/40 pl-3 text-xs opacity-70">
+    <div>官网原始文本</div>
+    {rows}
+  </div> : null
+}
 
 export interface ReleaseDetailViewProps<D extends OfficialReleaseDetail = OfficialReleaseDetail, T extends OfficialTrack = D["tracks"][number]> {
   detail: D & { tracks: T[] }
@@ -23,6 +43,7 @@ export function ReleaseDetailView<D extends OfficialReleaseDetail, T extends Off
   detail, coverUrlResolver, onSelectCreator, showOptional: controlledShowOptional, onShowOptionalChange, extensions: ext = {}
 }: ReleaseDetailViewProps<D,T>) {
   const [localShowOptional, setLocalShowOptional] = useState(true)
+  const [showRaw, setShowRaw] = useState(false)
   const showOptional = controlledShowOptional ?? localShowOptional
   const setShowOptional = (next: boolean) => {
     setLocalShowOptional(next)
@@ -38,22 +59,26 @@ export function ReleaseDetailView<D extends OfficialReleaseDetail, T extends Off
     ["价格", detail.priceJpy == null ? "" : "¥" + detail.priceJpy.toLocaleString("ja-JP")]
   ]
 
-  function credits(items: OfficialTrack[], artists: string[] = []) {
+  function credits(items: OfficialTrack[], release?: OfficialReleaseDetail) {
     return fields.map(field => {
-      const names = new Set([...(field === "artists" ? artists : []), ...items.flatMap(t => t[field])])
+      const summary = field === "artists" || field === "performers" ? release?.[field] : undefined
+      const names = new Set([...(summary ?? []), ...items.flatMap(t => t[field] ?? [])])
       const chip = "rounded-md bg-sky-500/10 px-2 py-1 text-xs"
       return names.size > 0 && <div key={field} className="mt-2 flex items-baseline gap-2">
         <span className="w-9 shrink-0 text-xs opacity-70">{roles[field]}</span>
         <div className="flex flex-wrap gap-1">
           {Array.from(names, name => onSelectCreator
-            ? <button key={name} type="button" className={chip + " hover:bg-sky-500/25"} onClick={() => onSelectCreator(name)}>{name}</button>
+            ? <button key={name} type="button" className={chip + " hover:bg-sky-500/25"} onClick={() => onSelectCreator(field === "performers" ? name.replace(/\s+\([^()]*\)$/, "") : name)}>{name}</button>
             : <span key={name} className={chip}>{name}</span>)}
         </div>
       </div>
     })
   }
 
-  const releaseCreditRows = credits(tracks, detail.artists).filter(Boolean)
+  const releaseCreditRows = credits(tracks, detail).filter(Boolean)
+  const releaseRaw = rawCredits(detail)
+  const trackRaw = new Map(tracks.map(track => [track, rawCredits(track)]))
+  const hasRaw = releaseRaw !== null || tracks.some(track => trackRaw.get(track))
 
   return <article className="space-y-6">
     <header className="flex flex-col items-start gap-6 sm:flex-row">
@@ -80,15 +105,19 @@ export function ReleaseDetailView<D extends OfficialReleaseDetail, T extends Off
         </div>
       </div>
     </header>
-    {releaseCreditRows.length > 0 && <section className="rounded-xl border border-slate-400/30 p-4">
+    {(releaseCreditRows.length > 0 || (showRaw && releaseRaw)) && <section className="rounded-xl border border-slate-400/30 p-4">
       <h3 className="font-bold">演唱与制作</h3>
       {releaseCreditRows}
+      {showRaw && releaseRaw}
     </section>}
     {ext.renderExtraSections?.(detail)}
     <section>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-bold">收录曲目 · {visible.length} / {tracks.length}</h3>
-        <label className="text-sm"><input type="checkbox" checked={showOptional} onChange={e => setShowOptional(e.target.checked)} /> 显示 Off Vocal / Drama 等附加曲目</label>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          {hasRaw && <label><input type="checkbox" checked={showRaw} onChange={e => setShowRaw(e.target.checked)} /> 显示官网原始文本</label>}
+          <label><input type="checkbox" checked={showOptional} onChange={e => setShowOptional(e.target.checked)} /> 显示 Off Vocal / Drama 等附加曲目</label>
+        </div>
       </div>
       {visible.map(track => <div key={track.id} className="mt-4 flex gap-4 border-t border-slate-400/30 pt-4">
         <span className="shrink-0 text-xs tabular-nums opacity-70">DISC {track.disc}<br/>{String(track.number ?? "—").padStart(2,"0")}</span>
@@ -100,6 +129,7 @@ export function ReleaseDetailView<D extends OfficialReleaseDetail, T extends Off
             {ext.renderTrackStatus?.(track, detail)}
           </div>
           {credits([track])}
+          {showRaw && trackRaw.get(track)}
           {ext.renderTrackExtras?.(track, detail)}
         </div>
         {ext.renderTrackActions?.(track, detail)}

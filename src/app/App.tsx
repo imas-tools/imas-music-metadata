@@ -18,6 +18,10 @@ function withQuery(path: string, query = params()) {
   return query.size ? path + "?" + query : path
 }
 
+function searchCredits(name: string) {
+  location.hash = withQuery("#/", new URLSearchParams({q:name, video:"1", performers:"1"}))
+}
+
 const navigation: NavigationAdapter = {
   getReleaseHref: slug => withQuery("#/release/" + encodeURIComponent(slug)),
   getSearchParam: key => params().get(key),
@@ -102,7 +106,7 @@ export function App() {
         <a className="mb-5 inline-flex items-center gap-2 text-sm hover:underline" href={withQuery("#/")}><ArrowLeft size={16}/>返回总览</a>
         <ReleaseDetailView detail={page.detail}
           coverUrlResolver={Object.keys(page.covers).length > 0 ? ({slug}) => page.covers[slug] || null : undefined}
-          onSelectCreator={name => { location.hash = withQuery("#/", new URLSearchParams({q:name, video:"1", performers:"1"})) }}
+          onSelectCreator={searchCredits}
           extensions={{
             editCsvUrlBuilder: detail => edit(detail,"releases"),
             renderHeaderActions: detail => <a href={edit(detail,"tracks")} target="_blank" rel="noreferrer" className="hover:underline">纠错 / Tracks CSV</a>
