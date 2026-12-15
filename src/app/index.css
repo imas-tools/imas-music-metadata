@@ -1,4 +1,11 @@
 @import "tailwindcss";
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    :root:not(.toy-light) & {
+      @slot;
+    }
+  }
+}
 
 :root {
   color-scheme: light dark;
@@ -6,8 +13,11 @@
   --foreground: #172033;
   font-family: system-ui, sans-serif;
 }
+:root.toy-light {
+  color-scheme: light;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(.toy-light) {
     --background: #0f172a;
     --foreground: #e2e8f0;
   }

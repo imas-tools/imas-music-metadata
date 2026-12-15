@@ -24,6 +24,7 @@
     "prepare-data": "node scripts/build-static-data.mjs",
     "dev": "node scripts/build-static-data.mjs && vite",
     "build": "node scripts/build-static-data.mjs && vite build",
+    "build:toy": "node scripts/package-toy.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "audit:metadata": "python3 scripts/audit-metadata.py",
