@@ -1,5 +1,8 @@
 node_modules/
 dist/
+dist-toy/
+dist-toy.zip
+.toy-assets/
 public/data/
 public/covers/
 .cover-cache/

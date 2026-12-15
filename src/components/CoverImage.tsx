@@ -15,7 +15,17 @@ export interface CoverImageProps {
 export function CoverImage({slug, title, coverUrl, coverUrlResolver, className = ""}: CoverImageProps) {
   const resolved = coverUrlResolver ? coverUrlResolver({slug, coverImageUrl: coverUrl}) : coverUrl
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  const src = resolved && resolved !== failedUrl ? resolved : null
+  if (resolved && typeof resolved !== "string" && resolved.url !== failedUrl) {
+    return <div className="relative size-full overflow-hidden">
+      <img src={resolved.url} alt={title} loading="lazy" decoding="async" className={"block max-w-none " + className}
+        style={{
+          width: `${resolved.cols * 100}%`, height: `${resolved.rows * 100}%`,
+          transform: `translate(-${(resolved.col / resolved.cols) * 100}%, -${(resolved.row / resolved.rows) * 100}%)`
+        }}
+        onError={() => setFailedUrl(resolved.url)} />
+    </div>
+  }
+  const src = typeof resolved === "string" && resolved !== failedUrl ? resolved : null
   return src ? (
     <img src={src} alt={title} loading="lazy" decoding="async"
       className={`size-full object-cover ${className}`}

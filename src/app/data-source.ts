@@ -1,14 +1,15 @@
-import { normText, type PeopleIndexData, type PersonDetail } from "../core"
+import type { CoverSprite, CoverUrlResolver } from "../components"
+import { BRAND_META, normText, type PeopleIndexData, type PersonDetail } from "../core"
 import type { BrandKey, CatalogIndexData, OfficialRecentUpdateItem, OfficialReleaseDetail } from "../core"
 
 const cache = new Map<string, Promise<unknown>>()
 
-function load<T>(path: string): Promise<T> {
+function load<T>(path: string, hydrate?: (data: T) => T): Promise<T> {
   if (!cache.has(path)) {
     const request = fetch(path).then(response => {
       if (!response.ok) throw new Error(`${path} (HTTP ${response.status})`)
       return response.json()
-    }).catch(error => {
+    }).then(hydrate).catch(error => {
       cache.delete(path)
       throw error
     })
@@ -17,12 +18,51 @@ function load<T>(path: string): Promise<T> {
   return cache.get(path) as Promise<T>
 }
 
-export const loadIndex = () => load<CatalogIndexData>("./data/index.json")
+export const loadIndex = () => load<CatalogIndexData>("./data/index.json", index => {
+  for (const r of index.releases) {
+    r.brandLabel ||= BRAND_META[r.brand].label
+    r.coverImageUrl ??= ""
+    r.canonicalKey ??= ""
+    r.label ??= ""
+    r.source ??= ""
+    r.url ??= ""
+    r.contentUpdatedAt ??= ""
+    r.firstSeenAt ??= ""
+    r.catalogNumbers ??= []
+    r.artists ??= []
+    r.performers ??= []
+    r.creators ??= []
+  }
+  return index
+})
 export const loadBrand = (brand: BrandKey) =>
   load<Record<string, OfficialReleaseDetail>>(`./data/brands/${brand}.json`)
 export const loadRecent = () =>
   load<{generatedAt: string; items: OfficialRecentUpdateItem[]}>("./data/recent.json")
-export const loadCovers = () => load<Record<string, string>>("./covers/manifest.json").catch(() => ({}))
+interface Atlas {
+  version: 2
+  sheets: Pick<CoverSprite, "url" | "cols" | "rows">[]
+  entries: Record<string, [number, number, number]>
+}
+
+function isAtlas(manifest: Atlas | Record<string, string>): manifest is Atlas {
+  return manifest.version === 2 && Array.isArray(manifest.sheets)
+}
+
+export async function loadCovers(): Promise<CoverUrlResolver | undefined> {
+  const manifest = await load<Atlas | Record<string, string>>("./covers/manifest.json").catch(() => null)
+  if (!manifest || !Object.keys(manifest).length) return
+  if (isAtlas(manifest)) {
+    return ({slug}) => {
+      const entry = manifest.entries[slug]
+      if (!Array.isArray(entry)) return null
+      const [index, col, row] = entry
+      const sheet = manifest.sheets[index]
+      return sheet ? {...sheet, col, row} : null
+    }
+  }
+  return ({slug}) => manifest[slug] || null
+}
 
 export async function loadDetail(slug: string) {
   const {releases} = await loadIndex()

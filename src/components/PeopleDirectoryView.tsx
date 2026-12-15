@@ -33,17 +33,17 @@ export function PeopleDirectoryView({index, navigation}: {index: PeopleIndexData
       (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
   }, [index, role, brand, q])
 
-  return <section className="space-y-4">
+  return <section className="space-y-3 sm:space-y-4">
     <RoleTabs value={role} counts={{all: index.totalPeople, ...index.roleCounts}}
       onChange={r => { setRole(r); sync("role", r) }} />
     <PeopleFilters brands={BRAND_ORDER} brand={brand} q={q} placeholder="搜索人物或配音角色"
       onBrand={b => { setBrand(b); sync("brand", b) }} onSearch={s => { setQ(s); sync("q", s) }} />
     <p className="text-sm opacity-70" role="status">共 {people.length} 人 / 组合</p>
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-2.5 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {people.slice(0, limit).map(p => {
         const href = personHref(navigation, p.name)
         return <a key={p.name} href={href} onClick={e => navigation.onNavigate?.(href, e)}
-          className="space-y-2 rounded-xl border border-slate-400/25 p-4 hover:border-sky-500">
+          className="space-y-2 rounded-xl border border-slate-400/25 p-3 sm:p-4 hover:border-sky-500">
           <h3 className="font-bold break-words">{p.name}</h3>
           {p.characters && <p className="text-sm opacity-75">配音 · {p.characters.join("、")}</p>}
           <div className="flex flex-wrap gap-1">

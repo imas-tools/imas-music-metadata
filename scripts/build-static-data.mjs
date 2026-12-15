@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 
@@ -227,6 +227,7 @@ if (existsSync(join('data', 'series_order.csv'))) {
 }
 
 mkdirSync('public/data/brands', { recursive: true })
+rmSync('public/covers', { recursive: true, force: true })
 mkdirSync('public/covers', { recursive: true })
 const brandCounts = {}
 for (const brand of brands) {
@@ -236,12 +237,52 @@ for (const brand of brands) {
 write('data/index.json', {
   generatedAt, totalReleases: releases.length, totalTracks: rows.length, brandCounts, seriesOrder,
   ...(enrichmentMeta && { enrichment: enrichmentMeta }),
-  releases,
+  releases: process.env.TOY_SLIM_INDEX === '1' ? releases.map(slimRelease) : releases,
 })
 write('data/recent.json', { generatedAt, items })
 writePeople()
 
+function slimRelease({ coverImageUrl, url, canonicalKey, label, source, contentUpdatedAt, firstSeenAt, brandLabel, ...summary }) {
+  for (const key of ['catalogNumbers', 'artists', 'performers', 'creators']) {
+    if (summary[key]?.length === 0) delete summary[key]
+  }
+  return summary
+}
+
+async function buildAtlas(sharp, paths) {
+  const cell = 180
+  const sheets = []
+  const entries = Object.create(null)
+  const media = ['CD', 'Digital', 'Other', 'Blu-ray', 'DVD']
+  function seriesRank(r) {
+    const rank = seriesOrder[r.brand]?.[r.mediaType]?.indexOf(r.series) ?? -1
+    return rank < 0 ? Infinity : rank
+  }
+  const ordered = releases.filter(r => paths.has(r.slug))
+    .sort((a, b) => media.indexOf(a.mediaType) - media.indexOf(b.mediaType)
+      || BRAND_ORDER.indexOf(a.brand) - BRAND_ORDER.indexOf(b.brand)
+      || seriesRank(a) - seriesRank(b))
+  for (let start = 0; start < ordered.length; start += 25) {
+    const batch = ordered.slice(start, start + 25)
+    const index = sheets.length
+    const rows = Math.ceil(batch.length / 5)
+    const url = 'covers/atlas-' + String(index).padStart(2, '0') + '.webp'
+    const layers = await Promise.all(batch.map(async ({ slug }, i) => {
+      const col = i % 5
+      const row = Math.floor(i / 5)
+      entries[slug] = [index, col, row]
+      const input = await sharp(paths.get(slug)).resize(cell, cell, { fit: 'cover' }).png().toBuffer()
+      return { input, left: col * cell, top: row * cell }
+    }))
+    await sharp({ create: { width: 5 * cell, height: rows * cell, channels: 4, background: 'transparent' } })
+      .composite(layers).webp({ quality: 70 }).toFile(join('public', url))
+    sheets.push({ url, cols: 5, rows })
+  }
+  return { version: 2, sheets, entries }
+}
+
 async function thumbnails() {
+  const atlas = process.env.COVER_ATLAS === '1'
   const { default: sharp } = await import('sharp')
   mkdirSync('.cover-cache', { recursive: true })
   const pending = releases.filter(r => r.coverImageUrl).values()
@@ -263,6 +304,10 @@ async function thumbnails() {
           await sharp(Buffer.from(bytes)).resize(180, 180, { fit: 'inside' })
             .webp({ quality: 70 }).toFile(cache)
         }
+        if (atlas) {
+          paths.set(slug, cache)
+          continue
+        }
         copyFileSync(cache, join('public/covers', file))
         paths.set(slug, 'covers/' + file)
       } catch (error) {
@@ -271,6 +316,7 @@ async function thumbnails() {
     }
   }
   await Promise.all(Array.from({ length: 6 }, worker))
+  if (atlas) return buildAtlas(sharp, paths)
   return Object.fromEntries([...paths].sort())
 }
 

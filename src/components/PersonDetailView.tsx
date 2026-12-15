@@ -1,14 +1,16 @@
 'use client'
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { BRAND_META, normText, type PersonDetail, type PersonReleaseOnlyCredit, type PersonTrackCredit } from "../core"
 import { BrandBadge, formatJpDate } from "./BrandBadge"
 import { CoverImage } from "./CoverImage"
-import { labels, PeopleFilters, personHref, pill, roles, RoleTabs, toggle, type BrandFilter, type RoleFilter } from "./PeopleControls"
+import { labels, PeopleFilters, personHref, pill, roles, RoleTabs, type BrandFilter, type RoleFilter } from "./PeopleControls"
 import type { CoverUrlResolver, NavigationAdapter } from "./types"
 
 export interface PersonDetailViewProps {
   detail: PersonDetail
+  renderHeaderActions?: (detail: PersonDetail) => ReactNode
+  renderSongAction?: (title: string) => ReactNode
   navigation: NavigationAdapter
   coverUrlResolver?: CoverUrlResolver
   releaseCovers?: Record<string, string>
@@ -19,7 +21,8 @@ export interface PersonDetailViewProps {
 type Track = PersonTrackCredit
 type Credit = Track | PersonReleaseOnlyCredit
 const link = "text-sky-700 hover:underline dark:text-sky-300"
-const heading = "text-lg font-bold"
+const heading = "text-base font-bold sm:text-lg"
+const segment = "rounded-md px-3 py-2 hover:bg-sky-500/10 aria-pressed:bg-sky-600 aria-pressed:text-white"
 
 function titleRank(t: Track) {
   return Number(t.isOptional) * 2 + Number(/M@STER\s*VERSION/i.test(t.title.normalize("NFKC")))
@@ -63,11 +66,14 @@ function ReleaseLink({credit, navigation}: {credit: Credit; navigation: Navigati
   </div>
 }
 
-function Song({song, navigation}: {song: ReturnType<typeof groupSongs>[number]; navigation: NavigationAdapter}) {
+function Song({song, navigation, action}: {song: ReturnType<typeof groupSongs>[number]; navigation: NavigationAdapter; action?: ReactNode}) {
   const [expanded, setExpanded] = useState(false)
   const {title, items, releases} = song
-  return <li className="space-y-2 py-4">
-    <TrackHeading title={title} items={items} />
+  return <li className="space-y-2 py-3 sm:py-4">
+    <div className="flex items-start justify-between gap-2">
+      <div className="min-w-0 flex-1"><TrackHeading title={title} items={items} /></div>
+      {action}
+    </div>
     {releases.slice(0, expanded ? releases.length : 3).map(t =>
       <ReleaseLink key={t.releaseSlug} credit={t} navigation={navigation} />)}
     {releases.length > 3 && <button type="button" className={link + " text-sm"} aria-expanded={expanded}
@@ -75,7 +81,7 @@ function Song({song, navigation}: {song: ReturnType<typeof groupSongs>[number]; 
   </li>
 }
 
-export function PersonDetailView({detail, navigation, coverUrlResolver, releaseCovers, knownPeople, initialRole = "all"}: PersonDetailViewProps) {
+export function PersonDetailView({detail, renderHeaderActions, renderSongAction, navigation, coverUrlResolver, releaseCovers, knownPeople, initialRole = "all"}: PersonDetailViewProps) {
   const [role, setRole] = useState(initialRole)
   const [brand, setBrand] = useState<BrandFilter>("all")
   const [q, setQ] = useState("")
@@ -102,12 +108,15 @@ export function PersonDetailView({detail, navigation, coverUrlResolver, releaseC
 
   function row(c: Credit) {
     return <li key={"id" in c ? c.id : c.releaseSlug} className="flex items-center gap-3 py-3">
-      <div className="size-16 shrink-0 overflow-hidden rounded-lg">
+      <div className="size-14 shrink-0 sm:size-16 overflow-hidden rounded-lg">
         <CoverImage slug={c.releaseSlug} title={c.releaseTitle} coverUrl={releaseCovers?.[c.releaseSlug] ?? ""}
           coverUrlResolver={coverUrlResolver} />
       </div>
-      <div className="min-w-0 space-y-1.5">
-        {"title" in c ? <TrackHeading title={`D${c.disc} · ${c.number ?? "—"}　${c.title}`} items={[c]} /> :
+      <div className="min-w-0 flex-1 space-y-1.5">
+        {"title" in c ? <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1"><TrackHeading title={`D${c.disc} · ${c.number ?? "—"}　${c.title}`} items={[c]} /></div>
+          {renderSongAction?.(c.title)}
+        </div> :
           <div className="flex flex-wrap gap-1 text-xs">
             {c.roles.map(r => <span key={r} className={pill}>{r === "artist" ? "专辑歌手" : "专辑声优"}</span>)}
             {c.characters.join("、")} {c.series}
@@ -117,9 +126,10 @@ export function PersonDetailView({detail, navigation, coverUrlResolver, releaseC
     </li>
   }
 
-  return <article className="space-y-6">
+  return <article className="space-y-4 sm:space-y-6">
     <header className="space-y-3">
-      <h2 className="text-2xl font-black">{detail.name}</h2>
+      <h2 className="text-xl font-black sm:text-2xl">{detail.name}</h2>
+      {renderHeaderActions?.(detail)}
       {detail.characters && <div className="flex flex-wrap gap-2 text-sm">配音角色
         {detail.characters.map(name => {
           const href = personHref(navigation, name)
@@ -135,9 +145,11 @@ export function PersonDetailView({detail, navigation, coverUrlResolver, releaseC
     <section className="space-y-3">
       <h3 className={heading}>确切参演 / 创作曲目 · {grouped ? `${songs.length} 首（共 ${tracks.length} 条音轨）` : `${tracks.length} 条音轨`}</h3>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <button type="button" className={toggle} aria-pressed={grouped} onClick={() => setGrouped(true)}>按曲目聚合</button>
-        <button type="button" className={toggle} aria-pressed={!grouped} onClick={() => setGrouped(false)}>按发行时间平铺</button>
-        <label className="flex items-center gap-2">
+        <div className="grid w-full grid-cols-2 rounded-lg bg-slate-500/10 p-0.5 sm:w-auto">
+          <button type="button" className={segment} aria-pressed={grouped} onClick={() => setGrouped(true)}>按曲目聚合</button>
+          <button type="button" className={segment} aria-pressed={!grouped} onClick={() => setGrouped(false)}>按发行时间平铺</button>
+        </div>
+        <label className="inline-flex min-h-8 items-center gap-1.5">
           <input type="checkbox" checked={optional} onChange={e => setOptional(e.target.checked)} />
           显示 Off Vocal / Drama 等附加曲目
         </label>
@@ -146,7 +158,7 @@ export function PersonDetailView({detail, navigation, coverUrlResolver, releaseC
         placeholder={detail.tracks.length > 10 ? "搜索曲目、发行、系列或角色" : undefined} />
       {!tracks.length && <p className="text-sm opacity-70">当前筛选下没有曲目</p>}
       <ul className="divide-y divide-slate-400/20">
-        {grouped ? songs.map(song => <Song key={song.key} song={song} navigation={navigation} />) : tracks.map(row)}
+        {grouped ? songs.map(song => <Song key={song.key} song={song} navigation={navigation} action={renderSongAction?.(song.title)} />) : tracks.map(row)}
       </ul>
     </section>
     {releaseOnly.length > 0 && <section>

@@ -9,7 +9,15 @@ export interface NavigationAdapter {
   replaceQuery?: (updates: Record<string, string | null>) => void
 }
 
-export type CoverUrlResolver = (release: { slug: string; coverImageUrl: string }) => string | null
+export interface CoverSprite {
+  url: string
+  cols: number
+  rows: number
+  col: number
+  row: number
+}
+
+export type CoverUrlResolver = (release: { slug: string; coverImageUrl: string }) => string | CoverSprite | null
 
 export interface DiscographyViewExtensions<TRelease extends OfficialReleaseSummary = OfficialReleaseSummary> {
   renderHeaderBanner?: () => ReactNode
