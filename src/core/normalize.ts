@@ -1,4 +1,4 @@
-import type { BrandKey } from "./types"
+import type { BrandKey, MediaType, SongVariantKind } from "./types"
 
 export const BRAND_META: Record<BrandKey, { label: string; shortLabel: string }> = {
   "765pro": { label: "765PRO ALLSTARS", shortLabel: "765PRO" },
@@ -31,7 +31,7 @@ export const OFFVOCAL_RE =
   /off\s*vocal|オリジナル[・\s]*カラオケ|カラオケ|karaoke|instrumental|\binst\.?\b/i
 
 export const DRAMA_RE =
-  /ドラマ|drama|番外編|プロローグ|エピローグ|トーク|\btalk\b|ミニドラマ|オーディオドラマ|ご挨拶|ボーナス[・\s]*ドラマ|連続ラジオ小説|ラジオ小説|music\s*video|making\s*of|特典映像|^ボーナス[・\s]*トラック\d*$/i
+  /ドラマ(?!ティック)|\bdrama\b|番外編|プロローグ|エピローグ|トーク|\btalk\b|ミニドラマ|オーディオドラマ|ご挨拶|ボーナス[・\s]*ドラマ|連続ラジオ小説|ラジオ小説|music\s*video|making\s*of|特典映像|^ボーナス[・\s]*トラック\d*$/i
 
 const BONUS_TAG_RE = /\s*[\[\(（【]\s*bonus\s*track\s*[\]\)）】]\s*|\s*※\s*bonus\s*track\s*/gi
 const MASTER_VER_RE = /[\(\[（【]?\s*(?:M@STER|Starlight\s*Master)\s*VERSION\s*[\)\]）】]?/gi
@@ -119,6 +119,179 @@ export function strictSongParts(key: string): { base: string; quals: string } {
   const idx = key.indexOf("|")
   if (idx < 0) return { base: key, quals: "" }
   return { base: key.slice(0, idx), quals: key.slice(idx + 1) }
+}
+
+export const NON_SONG_STAGE_RE =
+  /^(?:mc\s*\d*|overture|opening|ending|encore|vtr|interlude|prologue|epilogue|pv|cm|spot|trailer|teaser|digest)\b|^(?:mc|vtr)\d|^(?!(?:オープニング|エンディング)[・\s]*テーマ)(?:オープニング|エンディング|アンコール|幕間|挨拶|開演前|終演後|開演|終演|朗読|オーディオコメンタリー|メイキング|ダイジェスト|特典映像)(?:$|[\s　0-9０-９\-–—~〜「『\(\[（【!！退場の劇])/i
+
+export const VARIANT_KIND_ORDER: SongVariantKind[] = [
+  "original",
+  "solo",
+  "unit",
+  "size",
+  "remix",
+  "live",
+  "other",
+  "offvocal",
+]
+
+export const VARIANT_KIND_LABEL: Record<SongVariantKind, string> = {
+  original: "原版",
+  solo: "Solo",
+  unit: "角色 / 组合版",
+  size: "Game / Short",
+  remix: "Remix / 改编",
+  live: "LIVE",
+  other: "其他版本",
+  offvocal: "Off Vocal",
+}
+
+const PURE_MASTER_TAG_RE = /^(?:M@STER|Starlight\s*Master)\s*VERSION$/i
+const VARIANT_BRACKET_RE =
+  /(?:ver\.?|version|バージョン|ヴァージョン|ソロ|solo|game|ゲーム|short|ショート|tv\s*size|tv\s*サイズ|movie|anime|アニメ|full\b|edit\b|long\b|remix|リミックス|arrange|アレンジ|re-?arrange|mix\b|piano|acoustic|8-?bit|live|ライブ|another|アナザー|re-?rec|remaster|rem@ster|m@ster|starlight\s*master|bonus\s*track|オリジナル新曲|用新曲|新曲$|カバー曲|歌[:：]|feat\.|new\s*generations|single\b|album\b|extended|inst\.?|instrumental|カラオケ|off\s*vocal|オフボーカル|伴奏)/i
+
+export interface ParsedSongVariant {
+  baseTitle: string
+  baseNorm: string
+  variantTags: string[]
+  variantKind: SongVariantKind
+  variantLabel: string
+  variantKey: string
+}
+
+export function parseSongVariant(rawTitle: string | null | undefined, mediaType?: MediaType): ParsedSongVariant {
+  let s = (rawTitle || "").normalize("NFKC").trim()
+  const tags: string[] = []
+
+  s = s
+    .replace(BONUS_TAG_RE, " ")
+    .replace(TRACK_TIEIN_NOTE_RE, " ")
+    .replace(TRACK_RUBY_PREFIX_RE, "")
+    .replace(TRACK_TRAILING_FIVESTARS_RE, "")
+    .replace(/\s*[*＊※†‡]+\s*$/, "")
+    .trim()
+
+  let prev: string
+  do {
+    prev = s
+
+    // 1. Trailing bracketed (...) or [...] — run BEFORE unbracketed 歌: so (歌:...) keeps balanced parens
+    let m = s.match(/\s*([\(\[])\s*([^\(\)\[\]]{1,80})\s*([\)\]])\s*$/)
+    if (m && m.index && m.index > 0) {
+      const open = m[1], inner = m[2].trim(), close = m[3]
+      const matchedPair = (open === "(" && close === ")") || (open === "[" && close === "]")
+      if (matchedPair) {
+        const isBdPerformer = open === "[" && (mediaType === "Blu-ray" || mediaType === "DVD") && !s.slice(0, m.index).endsWith(":")
+        if (VARIANT_BRACKET_RE.test(inner) || isBdPerformer) {
+          tags.unshift(inner)
+          s = s.slice(0, m.index).trim()
+          continue
+        }
+      }
+    }
+
+    // 2. Trailing unbracketed 歌:... (must not start inside an unclosed opening bracket)
+    m = s.match(/(?:[\s　]*|(?<=[\)\]」』]))(?<![\(\[])(歌[:：][^)\]]+)$/i)
+    if (m && m.index && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+
+    // 3. Trailing unbracketed Off Vocal / オリジナル・カラオケ / Instrumental
+    m = s.match(/[\s　]*((?:オリジナル[・\s]*)?カラオケ|off\s*vocal(?:\s*ver\.?)?)\s*$/i)
+    if (m && m.index && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+    m = s.match(/(?:[\s　]+|(?<=[\)\]」』!！?？]))(instrumental|inst\.?)\s*$/i)
+    if (m && m.index && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+
+    // 4. Trailing unbracketed Solo Remix / Solo Ver / XXX VER.
+    m = s.match(/(?:[\s　]+|(?<=[\)\]」』]))([^\s\(\[\)\]「」『』]{1,30}\s*(?:ソロ[・\s]*リミックス|ソロ\s*ver\.?|solo\s*ver\.?))\s*$/i)
+    if (m && m.index && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+    m = s.match(/(?:[\s　]+|(?<=[\)\]」』]))([^\s\(\[\)\]「」『』]{1,25}\s+(?:ver\.?|version))\s*$/i)
+    if (m && m.index && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+
+    // 5. Trailing dashed remix/mix/ver/instrumental: e.g. "-ESTi Remix-", "-Instrumental-"
+    m = s.match(/\s*[-–—~〜]\s*([^-–—~〜]{0,50}?(?:remix|リミックス|mix|ver\.?|version|arrange|アレンジ|instrumental|off\s*vocal|カラオケ|\binst\.?\b)[^-–—~〜]*)\s*[-–—~〜]\s*$/i)
+    if (m && m.index && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+
+    // 6. Trailing wave-dash singer list: e.g. "魔法をかけて!〜春香・雪歩・律子〜"
+    m = s.match(/\s*[~〜]\s*([^~〜]{1,40}・[^~〜]{1,40})\s*[~〜]\s*$/)
+    if (m && m.index && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+
+    // 7. Unwrap outer 「...」 if variant tags were stripped
+    if (tags.length > 0 && /^「[^」]+」$/.test(s)) {
+      s = s.slice(1, -1).trim()
+      continue
+    }
+  } while (s !== prev)
+
+  const baseNorm = normText(s)
+  const isOffVocal = OFFVOCAL_RE.test((rawTitle || "").normalize("NFKC"))
+  const isVideo = mediaType === "Blu-ray" || mediaType === "DVD"
+  const meaningful = tags.filter((t) => !PURE_MASTER_TAG_RE.test(t) && !/^(?:オリジナル新曲|用新曲|新曲|カバー曲)$/i.test(t))
+  const joined = meaningful.join(" ")
+
+  let variantKind: SongVariantKind
+  if (isOffVocal) {
+    variantKind = "offvocal"
+  } else if (/(?:ソロ|solo)/i.test(joined)) {
+    variantKind = "solo"
+  } else if (/(?:remix|リミックス|arrange|アレンジ|re-?arrange|rem@ster|\bmix\b|piano|acoustic|8-?bit|another|アナザー)/i.test(joined)) {
+    variantKind = "remix"
+  } else if (isVideo || /(?:\blive\b|ライブ|公演|ツアー|tour)/i.test(joined)) {
+    variantKind = "live"
+  } else if (/(?:game|ゲーム|short|ショート|tv\s*size|tv\s*サイズ|movie|anime|アニメ|\bfull\b|\bedit\b|\blong\b|extended)/i.test(joined)) {
+    variantKind = "size"
+  } else if (!meaningful.length) {
+    variantKind = "original"
+  } else if (/(?:japanese|english|chinese|korean|single|album|original|re-?rec|remaster|\bbgm\b)/i.test(joined)) {
+    variantKind = "other"
+  } else {
+    variantKind = "unit"
+  }
+
+  let variantLabel: string
+  let variantKey: string
+  if (variantKind === "original") {
+    variantLabel = "原版"
+    variantKey = "original"
+  } else if (variantKind === "offvocal") {
+    const nonOff = meaningful.filter((t) => !OFFVOCAL_RE.test(t))
+    variantLabel = nonOff.length ? `${nonOff.join(" / ")} (Off Vocal)` : "Off Vocal"
+    variantKey = "offvocal:" + normText(nonOff.join(" "))
+  } else if (variantKind === "live") {
+    variantLabel = meaningful.length ? meaningful.join(" / ") : "LIVE"
+    variantKey = "live:" + normText(meaningful.join(" "))
+  } else {
+    variantLabel = meaningful.join(" / ") || VARIANT_KIND_LABEL[variantKind]
+    variantKey = `${variantKind}:${normText(meaningful.join(" "))}`
+  }
+
+  return { baseTitle: s, baseNorm, variantTags: meaningful, variantKind, variantLabel, variantKey }
 }
 
 /**

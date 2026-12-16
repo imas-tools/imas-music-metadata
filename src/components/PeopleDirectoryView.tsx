@@ -7,7 +7,7 @@ import { labels, PeopleFilters, personHref, pill, roles, RoleTabs, type BrandFil
 import type { NavigationAdapter } from "./types"
 
 function count(p: PersonSummary, role: RoleFilter) {
-  if (role === "all") return p.trackCount + p.releaseOnlyCount
+  if (role === "all") return (p.songCount ?? p.trackCount) + p.releaseOnlyCount
   const albums = role === "artist" || role === "performer" ? p.releaseOnlyRoles?.[role] : 0
   return (p.roles[role] ?? 0) + (albums ?? 0)
 }
@@ -49,7 +49,6 @@ export function PeopleDirectoryView({index, navigation}: {index: PeopleIndexData
           <div className="flex flex-wrap gap-1">
             {roles.map(r => count(p, r) > 0 && <span className={pill} key={r}>{labels[r]} {count(p, r)}</span>)}
           </div>
-          {p.releaseOnlyCount > 0 && <p className="text-xs opacity-70">含 {p.releaseOnlyCount} 张仅专辑级标注</p>}
           <div className="flex flex-wrap gap-1">
             {p.brands.map(b => <BrandBadge key={b} brand={b} label={BRAND_META[b].shortLabel} />)}
           </div>

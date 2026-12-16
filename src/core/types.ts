@@ -11,12 +11,26 @@ export type BrandKey =
 
 export type MediaType = "CD" | "Digital" | "Blu-ray" | "DVD" | "Other"
 
+export type SongVariantKind =
+  | "original"
+  | "solo"
+  | "unit"
+  | "size"
+  | "remix"
+  | "live"
+  | "offvocal"
+  | "other"
+
 export interface OfficialTrack {
   artistsUncurated?: boolean
   id: string
   disc: number
   number: number | null
   title: string
+  songId?: string
+  songTitle?: string
+  variantKind?: SongVariantKind
+  variantLabel?: string
   artists: string[]
   performers?: string[]
   rawArtists?: string[]
@@ -101,6 +115,7 @@ export interface PersonSummary {
   characters?: string[]
   roles: Partial<Record<PersonRole, number>>
   releaseOnlyRoles?: Partial<Record<AlbumRole, number>>
+  songCount?: number
   trackCount: number
   totalTrackCount: number
   releaseOnlyCount: number
@@ -123,7 +138,7 @@ interface CreditRelease {
 }
 
 export interface PersonTrackCredit extends CreditRelease, Pick<OfficialTrack,
-  "id" | "disc" | "number" | "title" | "isOptional" | "isOffVocal" | "isDrama"> {
+  "id" | "disc" | "number" | "title" | "songId" | "songTitle" | "variantKind" | "variantLabel" | "isOptional" | "isOffVocal" | "isDrama"> {
   songKey: string
   roles: PersonRole[]
 }
@@ -135,4 +150,60 @@ export interface PersonReleaseOnlyCredit extends CreditRelease {
 export interface PersonDetail extends PersonSummary {
   tracks: PersonTrackCredit[]
   releaseOnly: PersonReleaseOnlyCredit[]
+}
+
+export interface SongSummary {
+  id: string
+  bucket: string
+  title: string
+  brands: BrandKey[]
+  firstReleaseDate: string
+  lyricists: string[]
+  composers: string[]
+  arrangers: string[]
+  variantCount: number
+  mainTrackCount: number
+  totalTrackCount: number
+  releaseCount: number
+}
+
+export interface SongsIndexData {
+  generatedAt: string
+  totalSongs: number
+  brandCounts: Partial<Record<BrandKey, number>>
+  songs: SongSummary[]
+}
+
+export interface SongVariantTrack {
+  id: string
+  releaseSlug: string
+  releaseTitle: string
+  releaseDate: string
+  brand: BrandKey
+  series: string
+  mediaType: MediaType
+  disc: number
+  number: number | null
+  title: string
+  artists: string[]
+  performers: string[]
+  lyricists: string[]
+  composers: string[]
+  arrangers: string[]
+  isOffVocal: boolean
+  isOptional: boolean
+}
+
+export interface SongVariant {
+  key: string
+  kind: SongVariantKind
+  label: string
+  isOptional: boolean
+  artists: string[]
+  arrangers: string[]
+  tracks: SongVariantTrack[]
+}
+
+export interface SongDetail extends SongSummary {
+  variants: SongVariant[]
 }

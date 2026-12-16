@@ -24,8 +24,7 @@ export default defineConfig({
       const injectTo = "head-prepend" as const
       return {
         html: html
-          .replace(/<html([^>]*)>/, '<html$1 class="toy-light">')
-          .replace(/<title>[^<]*<\/title>/, "<title>IM@S 唱片目录</title>"),
+          .replace(/<html([^>]*)>/, '<html$1 class="toy-light">'),
         tags: [
           { tag: "link", attrs: { rel: "preload", href: "./data/index.json", as: "fetch", crossorigin: true }, injectTo },
           { tag: "link", attrs: { rel: "preload", href: "./covers/manifest.json", as: "fetch", crossorigin: true }, injectTo },

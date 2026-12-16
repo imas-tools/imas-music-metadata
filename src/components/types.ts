@@ -3,6 +3,7 @@ import type { BrandKey, OfficialReleaseDetail, OfficialReleaseSummary, OfficialR
 
 export interface NavigationAdapter {
   getPersonHref?: (name: string) => string
+  getSongHref?: (songId: string) => string
   getReleaseHref(slug: string): string
   onNavigate?: (href: string, event: MouseEvent) => void
   getSearchParam?: (key: string) => string | null

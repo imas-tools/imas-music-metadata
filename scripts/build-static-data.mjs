@@ -9,7 +9,7 @@ const BRAND_ORDER = [
 const OFFVOCAL_RE =
   /off\s*vocal|オリジナル[・\s]*カラオケ|カラオケ|karaoke|instrumental|\binst\.?\b/i
 const DRAMA_RE =
-  /ドラマ|drama|番外編|プロローグ|エピローグ|トーク|\btalk\b|ミニドラマ|オーディオドラマ|ご挨拶|ボーナス[・\s]*ドラマ|連続ラジオ小説|ラジオ小説|music\s*video|making\s*of|特典映像|^ボーナス[・\s]*トラック\d*$/i
+  /ドラマ(?!ティック)|\bdrama\b|番外編|プロローグ|エピローグ|トーク|\btalk\b|ミニドラマ|オーディオドラマ|ご挨拶|ボーナス[・\s]*ドラマ|連続ラジオ小説|ラジオ小説|music\s*video|making\s*of|特典映像|^ボーナス[・\s]*トラック\d*$/i
 const BONUS_TAG_RE = /\s*[\[\(（【]\s*bonus\s*track\s*[\]\)）】]\s*|\s*※\s*bonus\s*track\s*/gi
 const MASTER_VER_RE = /[\(\[（【]?\s*(?:M@STER|Starlight\s*Master)\s*VERSION\s*[\)\]）】]?/gi
 const TRACK_TIEIN_NOTE_RE = /\s*[\(（]\s*(?:TVアニメ|アニメ|ゲーム|劇場版|Webアニメ)『[^』]+』[^)）]*[\)）]\s*/gi
@@ -49,6 +49,127 @@ function strictSongKey(title) {
   }
   const base = normText(withoutMaster)
   return base ? `${base}|${quals.sort().join(',')}` : ''
+}
+
+const NON_SONG_STAGE_RE =
+  /^(?:mc\s*\d*|overture|opening|ending|encore|vtr|interlude|prologue|epilogue|pv|cm|spot|trailer|teaser|digest)\b|^(?:mc|vtr)\d|^(?!(?:オープニング|エンディング)[・\s]*テーマ)(?:オープニング|エンディング|アンコール|幕間|挨拶|開演前|終演後|開演|終演|朗読|オーディオコメンタリー|メイキング|ダイジェスト|特典映像)(?:$|[\s　0-9０-９\-–—~〜「『\(\[（【!！退場の劇])/i
+const PURE_MASTER_TAG_RE = /^(?:M@STER|Starlight\s*Master)\s*VERSION$/i
+const VARIANT_BRACKET_RE =
+  /(?:ver\.?|version|バージョン|ヴァージョン|ソロ|solo|game|ゲーム|short|ショート|tv\s*size|tv\s*サイズ|movie|anime|アニメ|full\b|edit\b|long\b|remix|リミックス|arrange|アレンジ|re-?arrange|mix\b|piano|acoustic|8-?bit|live|ライブ|another|アナザー|re-?rec|remaster|rem@ster|m@ster|starlight\s*master|bonus\s*track|オリジナル新曲|用新曲|新曲$|カバー曲|歌[:：]|feat\.|new\s*generations|single\b|album\b|extended|inst\.?|instrumental|カラオケ|off\s*vocal|オフボーカル|伴奏)/i
+const VARIANT_KIND_ORDER = ['original', 'solo', 'unit', 'size', 'remix', 'live', 'other', 'offvocal']
+const VARIANT_KIND_LABEL = {
+  original: '原版', solo: 'Solo', unit: '角色 / 组合版', size: 'Game / Short',
+  remix: 'Remix / 改编', live: 'LIVE', other: '其他版本', offvocal: 'Off Vocal',
+}
+
+function parseSongVariant(rawTitle, mediaType) {
+  let s = (rawTitle || '').normalize('NFKC').trim()
+  const tags = []
+  s = s
+    .replace(BONUS_TAG_RE, ' ')
+    .replace(TRACK_TIEIN_NOTE_RE, ' ')
+    .replace(TRACK_RUBY_PREFIX_RE, '')
+    .replace(TRACK_TRAILING_FIVESTARS_RE, '')
+    .replace(/\s*[*＊※†‡]+\s*$/, '')
+    .trim()
+
+  let prev
+  do {
+    prev = s
+    let m = s.match(/\s*([\(\[])\s*([^\(\)\[\]]{1,80})\s*([\)\]])\s*$/)
+    if (m && m.index > 0) {
+      const open = m[1], inner = m[2].trim(), close = m[3]
+      const matchedPair = (open === '(' && close === ')') || (open === '[' && close === ']')
+      if (matchedPair) {
+        const isBdPerformer = open === '[' && (mediaType === 'Blu-ray' || mediaType === 'DVD') && !s.slice(0, m.index).endsWith(':')
+        if (VARIANT_BRACKET_RE.test(inner) || isBdPerformer) {
+          tags.unshift(inner)
+          s = s.slice(0, m.index).trim()
+          continue
+        }
+      }
+    }
+    m = s.match(/(?:[\s　]*|(?<=[\)\]」』]))(?<![\(\[])(歌[:：][^)\]]+)$/i)
+    if (m && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+    m = s.match(/[\s　]*((?:オリジナル[・\s]*)?カラオケ|off\s*vocal(?:\s*ver\.?)?)\s*$/i)
+    if (m && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+    m = s.match(/(?:[\s　]+|(?<=[\)\]」』!！?？]))(instrumental|inst\.?)\s*$/i)
+    if (m && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+    m = s.match(/(?:[\s　]+|(?<=[\)\]」』]))([^\s\(\[\)\]「」『』]{1,30}\s*(?:ソロ[・\s]*リミックス|ソロ\s*ver\.?|solo\s*ver\.?))\s*$/i)
+    if (m && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+    m = s.match(/(?:[\s　]+|(?<=[\)\]」』]))([^\s\(\[\)\]「」『』]{1,25}\s+(?:ver\.?|version))\s*$/i)
+    if (m && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+    m = s.match(/\s*[-–—~〜]\s*([^-–—~〜]{0,50}?(?:remix|リミックス|mix|ver\.?|version|arrange|アレンジ|instrumental|off\s*vocal|カラオケ|\binst\.?\b)[^-–—~〜]*)\s*[-–—~〜]\s*$/i)
+    if (m && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+    m = s.match(/\s*[~〜]\s*([^~〜]{1,40}・[^~〜]{1,40})\s*[~〜]\s*$/)
+    if (m && m.index > 0) {
+      tags.unshift(m[1].trim())
+      s = s.slice(0, m.index).trim()
+      continue
+    }
+    if (tags.length > 0 && /^「[^」]+」$/.test(s)) {
+      s = s.slice(1, -1).trim()
+      continue
+    }
+  } while (s !== prev)
+
+  const baseNorm = normText(s)
+  const isOffVocal = OFFVOCAL_RE.test((rawTitle || '').normalize('NFKC'))
+  const isVideo = mediaType === 'Blu-ray' || mediaType === 'DVD'
+  const meaningful = tags.filter(t => !PURE_MASTER_TAG_RE.test(t) && !/^(?:オリジナル新曲|用新曲|新曲|カバー曲)$/i.test(t))
+  const joined = meaningful.join(' ')
+
+  let variantKind
+  if (isOffVocal) variantKind = 'offvocal'
+  else if (/(?:ソロ|solo)/i.test(joined)) variantKind = 'solo'
+  else if (/(?:remix|リミックス|arrange|アレンジ|re-?arrange|rem@ster|\bmix\b|piano|acoustic|8-?bit|another|アナザー)/i.test(joined)) variantKind = 'remix'
+  else if (isVideo || /(?:\blive\b|ライブ|公演|ツアー|tour)/i.test(joined)) variantKind = 'live'
+  else if (/(?:game|ゲーム|short|ショート|tv\s*size|tv\s*サイズ|movie|anime|アニメ|\bfull\b|\bedit\b|\blong\b|extended)/i.test(joined)) variantKind = 'size'
+  else if (!meaningful.length) variantKind = 'original'
+  else if (/(?:japanese|english|chinese|korean|single|album|original|re-?rec|remaster|\bbgm\b)/i.test(joined)) variantKind = 'other'
+  else variantKind = 'unit'
+
+  let variantLabel, variantKey
+  if (variantKind === 'original') {
+    variantLabel = '原版'
+    variantKey = 'original'
+  } else if (variantKind === 'offvocal') {
+    const nonOff = meaningful.filter(t => !OFFVOCAL_RE.test(t))
+    variantLabel = nonOff.length ? `${nonOff.join(' / ')} (Off Vocal)` : 'Off Vocal'
+    variantKey = 'offvocal:' + normText(nonOff.join(' '))
+  } else if (variantKind === 'live') {
+    variantLabel = meaningful.length ? meaningful.join(' / ') : 'LIVE'
+    variantKey = 'live:' + normText(meaningful.join(' '))
+  } else {
+    variantLabel = meaningful.join(' / ') || VARIANT_KIND_LABEL[variantKind]
+    variantKey = `${variantKind}:${normText(meaningful.join(' '))}`
+  }
+
+  return { baseTitle: s, baseNorm, variantTags: meaningful, variantKind, variantLabel, variantKey }
 }
 
 const labels = {
@@ -229,6 +350,7 @@ if (existsSync(join('data', 'series_order.csv'))) {
 mkdirSync('public/data/brands', { recursive: true })
 rmSync('public/covers', { recursive: true, force: true })
 mkdirSync('public/covers', { recursive: true })
+writeSongs()
 const brandCounts = {}
 for (const brand of brands) {
   brandCounts[brand] = Object.keys(details[brand]).length
@@ -346,6 +468,282 @@ function creditsByName(artists, performers, track) {
   return credits
 }
 
+function writeSongs() {
+  const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0
+  const bucketName = n => 'b' + n.toString(16).padStart(2, '0')
+  const sanitizeId = s => s.replace(/[#%/?\\]+/g, '')
+
+  const songGroupOverrides = new Map()
+  const overridePath = 'overrides/song_groups.csv'
+  if (existsSync(join('data', overridePath))) {
+    for (const row of readCsv(overridePath)) {
+      if (!row.song_group) continue
+      const key = JSON.stringify([row.release_slug, row.disc, row.track_number, row.title])
+      songGroupOverrides.set(key, {
+        songGroup: row.song_group.trim(),
+        canonicalTitle: (row.canonical_title || '').trim(),
+      })
+    }
+  }
+
+  function creatorSignatureSet(track) {
+    const out = new Set()
+    const addField = (prefix, values) => {
+      if (!values.length) return
+      const joined = values.join('').replace(/&?#0*39;/g, "'")
+      const joinedNorm = normText(joined)
+      if (joinedNorm) out.add(prefix + ':' + joinedNorm)
+      for (const v of values) {
+        const cleaned = normText(v.replace(/&?#0*39;/g, "'"))
+        if (cleaned) out.add(prefix + ':' + cleaned)
+      }
+    }
+    addField('L', track.lyricists)
+    addField('C', track.composers)
+    return out
+  }
+
+  function setsOverlap(a, b) {
+    for (const x of a) if (b.has(x)) return true
+    return false
+  }
+
+  const byOverrideGroup = new Map()
+  const byBaseNorm = new Map()
+
+  for (const release of catalog.values()) {
+    for (const track of release.tracks) {
+      const hasSongCredits = track.lyricists.length > 0 || track.composers.length > 0
+      const hasCredits = hasSongCredits || track.arrangers.length > 0
+      if (track.isDrama && !hasSongCredits) continue
+      const trimmed = track.title.normalize('NFKC').trim()
+      if (!hasCredits && NON_SONG_STAGE_RE.test(trimmed)) continue
+
+      const parsed = parseSongVariant(track.title, release.mediaType)
+      if (!parsed.baseNorm) continue
+
+      const overrideKey = JSON.stringify([release.slug, String(track.disc), track.number == null ? '' : String(track.number), track.title])
+      const override = songGroupOverrides.get(overrideKey)
+      const entry = { release, track, parsed, override }
+
+      if (override) {
+        if (!byOverrideGroup.has(override.songGroup)) byOverrideGroup.set(override.songGroup, [])
+        byOverrideGroup.get(override.songGroup).push(entry)
+      } else {
+        if (!byBaseNorm.has(parsed.baseNorm)) byBaseNorm.set(parsed.baseNorm, [])
+        byBaseNorm.get(parsed.baseNorm).push(entry)
+      }
+    }
+  }
+
+  const clusters = []
+  for (const [songGroup, entries] of byOverrideGroup) {
+    clusters.push({
+      idSeed: songGroup,
+      explicitId: true,
+      canonicalOverride: entries.find(e => e.override?.canonicalTitle)?.override.canonicalTitle || '',
+      entries,
+    })
+  }
+
+  for (const [baseNorm, entries] of byBaseNorm) {
+    const sub = []
+    const uncredited = []
+    for (const entry of entries) {
+      const cs = creatorSignatureSet(entry.track)
+      if (!cs.size) {
+        uncredited.push(entry)
+        continue
+      }
+      const matching = sub.filter(c => setsOverlap(c.creators, cs))
+      if (!matching.length) {
+        sub.push({ creators: new Set(cs), brands: new Set([entry.release.brand]), entries: [entry] })
+      } else {
+        const target = matching[0]
+        for (const x of cs) target.creators.add(x)
+        target.brands.add(entry.release.brand)
+        target.entries.push(entry)
+        for (let i = 1; i < matching.length; i++) {
+          const other = matching[i]
+          for (const x of other.creators) target.creators.add(x)
+          for (const b of other.brands) target.brands.add(b)
+          target.entries.push(...other.entries)
+          sub.splice(sub.indexOf(other), 1)
+        }
+      }
+    }
+
+    if (!sub.length) {
+      sub.push({ creators: new Set(), brands: new Set(entries.map(e => e.release.brand)), entries: [...entries] })
+    } else {
+      for (const u of uncredited) {
+        const byBrand = sub.filter(c => c.brands.has(u.release.brand))
+        const target = byBrand.length === 1
+          ? byBrand[0]
+          : sub.reduce((a, b) => a.entries.length >= b.entries.length ? a : b)
+        target.entries.push(u)
+        target.brands.add(u.release.brand)
+      }
+    }
+
+    const baseId = sanitizeId(baseNorm) || createHash('sha256').update(baseNorm).digest('hex').slice(0, 10)
+    if (sub.length === 1) {
+      clusters.push({ idSeed: baseId, explicitId: false, canonicalOverride: '', entries: sub[0].entries })
+    } else {
+      // Disambiguate homonym songs deterministically
+      const brandCountsInSplit = new Map()
+      const clusterMeta = sub.map(c => {
+        const primaryBrand = BRAND_ORDER.find(b => c.brands.has(b)) || [...c.brands].sort()[0] || 'other'
+        brandCountsInSplit.set(primaryBrand, (brandCountsInSplit.get(primaryBrand) || 0) + 1)
+        return { ...c, primaryBrand }
+      })
+      for (const c of clusterMeta) {
+        const sig = [...c.creators].sort().join('|')
+        const suffix = brandCountsInSplit.get(c.primaryBrand) === 1
+          ? c.primaryBrand
+          : createHash('sha256').update(sig || c.entries[0].track.id).digest('hex').slice(0, 6)
+        clusters.push({ idSeed: `${baseId}-${suffix}`, explicitId: false, canonicalOverride: '', entries: c.entries })
+      }
+    }
+  }
+
+  const usedIds = new Set()
+  const buckets = Array.from({ length: 32 }, () => Object.create(null))
+  const songs = []
+  const songBrandCounts = {}
+
+  for (const cluster of clusters) {
+    let songId = cluster.idSeed
+    if (usedIds.has(songId)) {
+      let n = 2
+      while (usedIds.has(`${songId}-${n}`)) n++
+      songId = `${songId}-${n}`
+    }
+    usedIds.add(songId)
+
+    const { entries } = cluster
+    const mainEntries = entries.filter(e => !e.track.isOptional)
+    const titlePool = mainEntries.length ? mainEntries : entries
+
+    function titleRank(e) {
+      const kindRank = e.parsed.variantKind === 'original' ? 0 : e.parsed.variantKind === 'live' ? 2 : 1
+      const mediaRank = e.release.mediaType === 'CD' || e.release.mediaType === 'Digital' ? 0 : 1
+      const date = e.release.releaseDate || '9999-99-99'
+      return [kindRank, mediaRank, date, e.parsed.baseTitle.length]
+    }
+    const rep = titlePool.reduce((a, b) => {
+      const ra = titleRank(a), rb = titleRank(b)
+      for (let i = 0; i < ra.length; i++) {
+        if (ra[i] !== rb[i]) return ra[i] < rb[i] ? a : b
+      }
+      return compare(a.parsed.baseTitle, b.parsed.baseTitle) <= 0 ? a : b
+    })
+    const songTitle = cluster.canonicalOverride || rep.parsed.baseTitle
+
+    const variantMap = new Map()
+    for (const { release, track, parsed } of entries) {
+      track.songId = songId
+      track.songTitle = songTitle
+      track.variantKind = parsed.variantKind
+      track.variantLabel = parsed.variantLabel
+
+      if (!variantMap.has(parsed.variantKey)) {
+        variantMap.set(parsed.variantKey, {
+          key: parsed.variantKey,
+          kind: parsed.variantKind,
+          label: parsed.variantLabel,
+          isOptional: track.isOptional,
+          artistsSet: new Set(),
+          arrangersSet: new Set(),
+          tracks: [],
+        })
+      }
+      const v = variantMap.get(parsed.variantKey)
+      if (!track.isOptional) v.isOptional = false
+      if (!track.artistsUncurated) {
+        for (const a of track.artists) v.artistsSet.add(a)
+      }
+      for (const a of track.arrangers) v.arrangersSet.add(a)
+      v.tracks.push({
+        id: track.id,
+        releaseSlug: release.slug,
+        releaseTitle: release.title,
+        releaseDate: release.releaseDate,
+        brand: release.brand,
+        series: release.series,
+        mediaType: release.mediaType,
+        disc: track.disc,
+        number: track.number,
+        title: track.title,
+        artists: track.artistsUncurated ? [] : track.artists,
+        performers: track.performers,
+        lyricists: track.lyricists,
+        composers: track.composers,
+        arrangers: track.arrangers,
+        isOffVocal: track.isOffVocal,
+        isOptional: track.isOptional,
+      })
+    }
+
+    const variants = [...variantMap.values()].map(v => {
+      v.tracks.sort((a, b) => compare(a.releaseDate || '9999', b.releaseDate || '9999')
+        || compare(a.releaseSlug, b.releaseSlug) || a.disc - b.disc || (a.number ?? Infinity) - (b.number ?? Infinity))
+      return {
+        key: v.key,
+        kind: v.kind,
+        label: v.label,
+        isOptional: v.isOptional,
+        artists: [...v.artistsSet].sort(),
+        arrangers: [...v.arrangersSet].sort(),
+        tracks: v.tracks,
+      }
+    }).sort((a, b) =>
+      VARIANT_KIND_ORDER.indexOf(a.kind) - VARIANT_KIND_ORDER.indexOf(b.kind)
+      || compare(a.tracks[0]?.releaseDate || '9999', b.tracks[0]?.releaseDate || '9999')
+      || compare(a.label, b.label))
+
+    const songBrands = BRAND_ORDER.filter(b => entries.some(e => e.release.brand === b))
+    for (const b of songBrands) songBrandCounts[b] = (songBrandCounts[b] || 0) + 1
+
+    const dates = entries.map(e => e.release.releaseDate).filter(Boolean).sort()
+    const firstReleaseDate = dates[0] || ''
+    const creditPool = mainEntries.length ? mainEntries : entries
+    const lyricists = [...new Set(creditPool.flatMap(e => e.track.lyricists))].sort()
+    const composers = [...new Set(creditPool.flatMap(e => e.track.composers))].sort()
+    const arrangers = [...new Set(creditPool.flatMap(e => e.track.arrangers))].sort()
+    const mainVariantCount = variants.filter(v => !v.isOptional).length
+    const releaseCount = new Set(entries.map(e => e.release.slug)).size
+
+    const bucketIndex = createHash('sha256').update(songId).digest()[0] % 32
+    const summary = {
+      id: songId,
+      bucket: bucketName(bucketIndex),
+      title: songTitle,
+      brands: songBrands,
+      firstReleaseDate,
+      lyricists,
+      composers,
+      arrangers,
+      variantCount: mainVariantCount || variants.length,
+      mainTrackCount: mainEntries.length,
+      totalTrackCount: entries.length,
+      releaseCount,
+    }
+    songs.push(summary)
+    buckets[bucketIndex][songId] = { ...summary, variants }
+  }
+
+  songs.sort((a, b) =>
+    compare(b.firstReleaseDate, a.firstReleaseDate)
+    || b.variantCount - a.variantCount
+    || compare(a.title, b.title))
+  mkdirSync('public/data/songs', { recursive: true })
+  write('data/songs/index.json', {
+    generatedAt, totalSongs: songs.length, brandCounts: songBrandCounts, songs,
+  })
+  buckets.forEach((bucket, i) => write('data/songs/' + bucketName(i) + '.json', bucket))
+}
+
 function writePeople() {
   const byName = new Map()
   function person(name) {
@@ -357,11 +755,15 @@ function writePeople() {
     const release = { releaseSlug: slug, releaseTitle, releaseDate, brand, series }
     const album = creditsByName(albumArtists.get(slug), performers)
     for (const track of tracks) {
-      const { id, disc, number, title, isOptional, isOffVocal, isDrama } = track
+      const { id, disc, number, title, songId, songTitle, variantKind, variantLabel, isOptional, isOffVocal, isDrama } = track
       const songKey = strictSongKey(title)
       const credits = creditsByName(track.artistsUncurated ? [] : track.artists, track.performers, track)
       for (const [name, credit] of credits) {
-        person(name).tracks.push({ ...release, id, disc, number, title, songKey, isOptional, isOffVocal, isDrama, ...credit })
+        person(name).tracks.push({
+          ...release, id, disc, number, title, songKey,
+          ...(songId && { songId, songTitle, variantKind, variantLabel }),
+          isOptional, isOffVocal, isDrama, ...credit,
+        })
         // A track credit supersedes only the matching album role.
         const entry = album.get(name)
         if (entry) entry.roles = entry.roles.filter(role => !credit.roles.includes(role))
@@ -380,6 +782,9 @@ function writePeople() {
   const buckets = Array.from({ length: 32 }, () => Object.create(null))
   const roleCounts = { artist: 0, performer: 0, lyricist: 0, composer: 0, arranger: 0 }
   const people = []
+  const workKeyOf = t => t.songId || t.songKey || t.id
+  const uniqueSongs = list => new Set(list.map(workKeyOf)).size
+
   for (const name of [...byName.keys()].sort()) {
     const { tracks, releaseOnly } = byName.get(name)
     tracks.sort((a, b) => newest(a, b) || a.disc - b.disc || (a.number ?? Infinity) - (b.number ?? Infinity))
@@ -390,23 +795,25 @@ function writePeople() {
     const roles = {}, releaseOnlyRoles = {}
     for (const role of Object.keys(roleCounts)) {
       const hasRole = c => c.roles.includes(role)
-      const count = main.filter(hasRole).length || tracks.filter(hasRole).length
+      const mainRoleTracks = main.filter(hasRole)
+      const count = mainRoleTracks.length ? uniqueSongs(mainRoleTracks) : uniqueSongs(tracks.filter(hasRole))
       const albums = releaseOnly.filter(hasRole).length
       if (count) roles[role] = count
       if (albums) releaseOnlyRoles[role] = albums
       if (count || albums) roleCounts[role]++
     }
+    const songCount = uniqueSongs(main)
     const index = createHash('sha256').update(name).digest()[0] % 32
     const summary = {
       name, bucket: bucketName(index), brands: BRAND_ORDER.filter(b => all.some(c => c.brand === b)),
       ...(characters.length && { characters }), roles, ...(releaseOnly.length && { releaseOnlyRoles }),
-      trackCount: main.length, totalTrackCount: tracks.length, releaseOnlyCount: releaseOnly.length,
+      songCount, trackCount: main.length, totalTrackCount: tracks.length, releaseOnlyCount: releaseOnly.length,
     }
     people.push(summary)
     buckets[index][name] = { ...summary, tracks, releaseOnly }
   }
-  const total = p => p.trackCount + p.releaseOnlyCount
-  people.sort((a, b) => total(b) - total(a) || b.totalTrackCount - a.totalTrackCount || compare(a.name, b.name))
+  const total = p => p.songCount + p.releaseOnlyCount
+  people.sort((a, b) => total(b) - total(a) || b.trackCount - a.trackCount || compare(a.name, b.name))
   mkdirSync('public/data/people', { recursive: true })
   write('data/people/index.json', { generatedAt, totalPeople: people.length, roleCounts, people })
   buckets.forEach((bucket, i) => write('data/people/' + bucketName(i) + '.json', bucket))

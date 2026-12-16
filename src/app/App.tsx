@@ -2,9 +2,9 @@
 
 import { useEffect, useId, useMemo, useState } from "react"
 import { ArrowLeft, Github, QrCode, Search, Share2 } from "lucide-react"
-import { DiscographyView, PeopleDirectoryView, PersonDetailView, RecentUpdatesView, ReleaseDetailView, type CoverUrlResolver, type NavigationAdapter } from "../components"
-import type { CatalogEnrichmentAttribution, CatalogIndexData, OfficialRecentUpdateItem, OfficialReleaseDetail, PeopleIndexData, PersonDetail } from "../core"
-import { loadArtistIndex, loadIndex, loadCovers, loadDetail, loadPeopleIndex, loadPersonDetail, loadRecent } from "./data-source"
+import { DiscographyView, PeopleDirectoryView, PersonDetailView, RecentUpdatesView, ReleaseDetailView, SongDetailView, SongsDirectoryView, type CoverUrlResolver, type NavigationAdapter } from "../components"
+import type { CatalogEnrichmentAttribution, CatalogIndexData, OfficialRecentUpdateItem, OfficialReleaseDetail, PeopleIndexData, PersonDetail, SongDetail, SongsIndexData, SongSummary } from "../core"
+import { loadArtistIndex, loadIndex, loadCovers, loadDetail, loadPeopleIndex, loadPersonDetail, loadRecent, loadSongsIndex, loadSongDetail } from "./data-source"
 
 import { AlbumShareSheet } from "./AlbumShareSheet"
 import { IS_TOY_BUILD, fetchToyQrCode, normalizeToyInitialRoute, saveQrToAlbum, searchOnBilibili, shareToyPage, useToyRuntime } from "./toy"
@@ -94,6 +94,7 @@ function searchCredits(name: string) {
 }
 
 const personHref = (name: string) => "#/person/" + encodeURIComponent(name)
+const songHref = (songId: string) => "#/song/" + encodeURIComponent(songId)
 
 const catalogRoute = () => {
   const base = location.hash.split("?")[0]
@@ -102,6 +103,7 @@ const catalogRoute = () => {
 
 const navigation: NavigationAdapter = {
   getPersonHref: personHref,
+  getSongHref: songHref,
   getReleaseHref: slug => {
     const path = "#/release/" + encodeURIComponent(slug)
     return catalogRoute() ? withQuery(path) : path
@@ -119,15 +121,28 @@ const navigation: NavigationAdapter = {
 }
 
 type Page =
+  | {kind: "songs"; index: SongsIndexData}
+  | {kind: "missingSong"; songId: string}
+  | {kind: "song"; detail: SongDetail; releaseCovers: Record<string, string>; covers: CoverUrlResolver | undefined}
   | {kind: "people"; index: PeopleIndexData}
   | {kind: "missing"; name: string}
   | {kind: "person"; detail: PersonDetail; knownPeople: Set<string>; releaseCovers: Record<string, string>; covers: CoverUrlResolver | undefined}
   | {kind: "catalog"; index: CatalogIndexData; covers: CoverUrlResolver | undefined}
   | {kind: "recent"; items: OfficialRecentUpdateItem[]}
-  | {kind: "detail"; detail: OfficialReleaseDetail; covers: CoverUrlResolver | undefined}
+  | {kind: "detail"; detail: OfficialReleaseDetail; songSummaries: Map<string, SongSummary>; covers: CoverUrlResolver | undefined}
   | {kind: "error"; message: string}
 
 async function readPage(path: string): Promise<Page> {
+  if (path === "#/songs") return {kind:"songs", index:await loadSongsIndex()}
+  if (path.startsWith("#/song/")) {
+    const songId = decodeURIComponent(path.slice("#/song/".length))
+    const [detail, catalog, covers] = await Promise.all([
+      loadSongDetail(songId), loadIndex(), loadCovers()
+    ])
+    if (!detail) return {kind:"missingSong", songId}
+    const releaseCovers = Object.fromEntries(catalog.releases.map(r => [r.slug, r.coverImageUrl]))
+    return {kind:"song", detail, releaseCovers, covers}
+  }
   if (path === "#/people") return {kind:"people", index:await loadPeopleIndex()}
   if (path.startsWith("#/person/")) {
     const name = decodeURIComponent(path.slice("#/person/".length))
@@ -142,8 +157,11 @@ async function readPage(path: string): Promise<Page> {
   if (path === "#/recent") return {kind:"recent", items:(await loadRecent()).items}
   if (path.startsWith("#/release/")) {
     const slug = decodeURIComponent(path.slice("#/release/".length))
-    const [detail, covers] = await Promise.all([loadDetail(slug), loadCovers()])
-    return {kind:"detail", detail, covers}
+    const [detail, songsIndex, covers] = await Promise.all([
+      loadDetail(slug), loadSongsIndex().catch(() => null), loadCovers()
+    ])
+    const songSummaries = new Map((songsIndex?.songs ?? []).map(s => [s.id, s]))
+    return {kind:"detail", detail, songSummaries, covers}
   }
   const indexRequest = params().get("performers") === "1" ? loadArtistIndex() : loadIndex()
   const [index, covers] = await Promise.all([indexRequest, loadCovers()])
@@ -195,11 +213,13 @@ export function App() {
   }, [])
 
   const catalog = page?.kind === "catalog" || page?.kind === "detail"
+  const songs = page?.kind === "songs" || page?.kind === "song" || page?.kind === "missingSong"
   const people = page?.kind === "people" || page?.kind === "person" || page?.kind === "missing"
   const navTab = (active: boolean) => "inline-flex items-center border-b-2 " + (active
     ? "border-sky-500 font-bold text-sky-700 dark:text-sky-300"
     : "border-transparent hover:text-sky-600")
   const title = page?.kind === "detail" ? page.detail.title : page?.kind === "person" ? page.detail.name :
+    page?.kind === "song" ? page.detail.title : songs ? "曲目索引" :
     people ? "人物索引" : page?.kind === "recent" ? "最近更新" : document.title
   async function showQr() {
     const hash = location.hash
@@ -230,8 +250,9 @@ export function App() {
     </div>
   }
   const image = qr?.startsWith("data:") ? qr : "data:image/png;base64," + qr
-  const nav = <nav className={`flex gap-5 text-sm sm:gap-6 ${IS_TOY_BUILD ? "h-11" : "h-10"}`}>
-    <a className={navTab(catalog)} href={catalog ? withQuery("#/") : "#/"}>曲目总览</a>
+  const nav = <nav className={`flex gap-4 text-sm sm:gap-6 ${IS_TOY_BUILD ? "h-11" : "h-10"}`}>
+    <a className={navTab(catalog)} href={catalog ? withQuery("#/") : "#/"}>发行总览</a>
+    <a className={navTab(songs)} href="#/songs">曲目索引</a>
     <a className={navTab(people)} href="#/people">人物索引</a>
     <a className={navTab(page?.kind === "recent")} href="#/recent">最近更新</a>
   </nav>
@@ -253,9 +274,7 @@ export function App() {
       <div className="flex items-center justify-between gap-2 pt-4 pb-2 sm:gap-4 sm:py-6">
         <h1 className="flex items-center gap-2 text-base font-black tracking-tight sm:gap-3 sm:text-2xl">
           <BrandMark size={34} />
-          <span>IM@S Music Metadata<span className="hidden sm:inline"> — </span>
-            <span className="max-sm:block max-sm:text-xs max-sm:font-medium max-sm:opacity-75">官方曲目一览</span>
-          </span>
+          <span>IM@S 唱片目录</span>
         </h1>
         <a href={repo} className="inline-flex size-9 shrink-0 items-center justify-center" aria-label="GitHub"><Github size={20}/></a>
       </div>
@@ -267,12 +286,21 @@ export function App() {
         <p>无法载入数据 · {page.message}</p>
         <button className="mt-4 underline" onClick={() => location.reload()}>重新加载</button>
       </div>}
+      {page?.kind === "songs" && <SongsDirectoryView index={page.index} navigation={navigation} />}
+      {(page?.kind === "song" || page?.kind === "missingSong") && <>
+        <a className="mb-3 inline-flex min-h-8 sm:mb-5 items-center gap-2 text-sm hover:underline" href="#/songs"><ArrowLeft size={16}/>返回曲目索引</a>
+        {page.kind === "missingSong" ? <div className="space-y-4">
+          <p>曲目索引暂未收录「{page.songId}」。</p>
+        </div> : <SongDetailView key={page.detail.id} detail={page.detail} navigation={navigation}
+          renderHeaderActions={IS_TOY_BUILD ? detail => actions(detail.title, "去 B 站搜曲目") : undefined}
+          releaseCovers={page.releaseCovers} coverUrlResolver={page.covers} />}
+      </>}
       {page?.kind === "people" && <PeopleDirectoryView index={page.index} navigation={navigation} />}
       {(page?.kind === "person" || page?.kind === "missing") && <>
         <a className="mb-3 inline-flex min-h-8 sm:mb-5 items-center gap-2 text-sm hover:underline" href="#/people"><ArrowLeft size={16}/>返回人物索引</a>
         {page.kind === "missing" ? <div className="space-y-4">
-          <p>人物索引暂未收录「{page.name}」，可以在曲目总览中搜索相关署名。</p>
-          <button className="rounded-lg bg-sky-600 px-4 py-2 text-white" onClick={() => searchCredits(page.name)}>搜索曲目总览</button>
+          <p>人物索引暂未收录「{page.name}」，可以在发行总览中搜索相关署名。</p>
+          <button className="rounded-lg bg-sky-600 px-4 py-2 text-white" onClick={() => searchCredits(page.name)}>搜索发行总览</button>
         </div> : <PersonDetailView key={page.detail.name} detail={page.detail} navigation={navigation}
           renderHeaderActions={IS_TOY_BUILD ? detail => actions(detail.name, "去 B 站搜 TA") : undefined}
           renderSongAction={IS_TOY_BUILD && canBiliSearch ? title => <BiliSearchButton compact keyword={title} /> : undefined}
@@ -292,6 +320,9 @@ export function App() {
         <a className="mb-3 inline-flex min-h-8 sm:mb-5 items-center gap-2 text-sm hover:underline" href={withQuery("#/")}><ArrowLeft size={16}/>返回总览</a>
         <ReleaseDetailView detail={page.detail}
           coverUrlResolver={page.covers}
+          navigation={navigation}
+          songSummaries={page.songSummaries}
+          loadSongDetail={loadSongDetail}
           onSelectCreator={name => { location.hash = personHref(name) }}
           hideExternalLinks={IS_TOY_BUILD}
           extensions={IS_TOY_BUILD ? {

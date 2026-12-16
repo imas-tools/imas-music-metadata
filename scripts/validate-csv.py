@@ -94,8 +94,29 @@ def validate(root):
 
     folder = root / "overrides"
     for path in folder.glob("*.csv"):
-        if path.name not in ("releases_overrides.csv", "tracks_overrides.csv"):
+        if path.name not in ("releases_overrides.csv", "tracks_overrides.csv", "song_groups.csv"):
             raise ValueError(f"Unknown override file {path}")
+    song_groups_path = folder / "song_groups.csv"
+    if song_groups_path.exists():
+        track_ref_counts = Counter(
+            (t["release_slug"], t["disc"], t["track_number"], t["title"]) for t in tracks
+        )
+        seen_groups = set()
+        for row in read_csv(
+            song_groups_path,
+            ["release_slug", "disc", "track_number", "title", "song_group", "canonical_title"],
+        ):
+            key = (row["release_slug"], row["disc"], row["track_number"], row["title"])
+            matches = track_ref_counts.get(key, 0)
+            if matches == 0:
+                raise ValueError(f"song_groups.csv: unknown track key {key}")
+            if matches > 1:
+                raise ValueError(f"song_groups.csv: ambiguous track key {key} ({matches} matches)")
+            if key in seen_groups:
+                raise ValueError(f"song_groups.csv: duplicate track key {key}")
+            if not row["song_group"].strip():
+                raise ValueError(f"song_groups.csv: empty song_group for {key}")
+            seen_groups.add(key)
     merge(folder / "releases_overrides.csv", RELEASE, releases.values(), 1)
     merge(folder / "tracks_overrides.csv", TRACK, tracks, 3)
     for row in releases.values():

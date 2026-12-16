@@ -76,7 +76,7 @@ export function useToyRuntime() {
 function cleanRoute(value: string) {
   const route = value.replace(/^#/, "")
   const path = route.split("?")[0]
-  if (!/^\/(?:people|recent|(?:release|person)\/[^/]+)?$/.test(path)) return "/"
+  if (!/^\/(?:songs|people|recent|(?:release|person|song)\/[^/]+)?$/.test(path)) return "/"
   try {
     const decoded = decodeURIComponent(path)
     if (decoded.includes("\\") || /(^|\/)\.{1,2}(\/|$)/.test(decoded)) return "/"

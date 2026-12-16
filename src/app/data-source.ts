@@ -1,5 +1,5 @@
 import type { CoverSprite, CoverUrlResolver } from "../components"
-import { BRAND_META, normText, type PeopleIndexData, type PersonDetail } from "../core"
+import { BRAND_META, normText, type PeopleIndexData, type PersonDetail, type SongDetail, type SongsIndexData } from "../core"
 import type { BrandKey, CatalogIndexData, OfficialRecentUpdateItem, OfficialReleaseDetail } from "../core"
 
 const cache = new Map<string, Promise<unknown>>()
@@ -98,4 +98,14 @@ export async function loadPersonDetail(name: string): Promise<PersonDetail | nul
   if (!person) return null
   const bucket = await load<Record<string, PersonDetail>>(`./data/people/${person.bucket}.json`)
   return bucket[person.name] ?? null
+}
+
+export const loadSongsIndex = () => load<SongsIndexData>("./data/songs/index.json")
+
+export async function loadSongDetail(songId: string): Promise<SongDetail | null> {
+  const {songs} = await loadSongsIndex()
+  const song = songs.find(s => s.id === songId)
+  if (!song) return null
+  const bucket = await load<Record<string, SongDetail>>(`./data/songs/${song.bucket}.json`)
+  return bucket[song.id] ?? null
 }
