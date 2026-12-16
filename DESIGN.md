@@ -1,0 +1,352 @@
+---
+name: IM@S Pop Stage Flat
+mode: light-only
+colors:
+  background: '#f4f6fb'
+  surface: '#ffffff'
+  surface-subtle: '#eef2f9'
+  on-surface: '#1b2130'
+  on-surface-muted: '#55607a'
+  on-surface-subtle: '#7a86a1'
+  outline: '#d7dfee'
+  outline-subtle: '#e6ecf6'
+  primary: '#1b2130'
+  on-primary: '#ffffff'
+  error: '#d92d50'
+  on-error: '#ffffff'
+  error-tint: '#fff0f3'
+  success: '#0b9660'
+  warning: '#d99b00'
+  bili-pink: '#fb7299'
+  bili-pink-hover: '#ea5b86'
+brandColors:
+  all:
+    name: Stage Ink
+    solid: '#1b2130'
+    onSolid: '#ffffff'
+    tint: '#eef2f9'
+    onTint: '#1b2130'
+    canvas: '#f4f6fb'
+    border: '#d7dfee'
+  765pro:
+    name: Stage Rose Red
+    solid: '#e12650'
+    onSolid: '#ffffff'
+    tint: '#fff0f3'
+    onTint: '#9b1234'
+    canvas: '#fdf6f8'
+    border: '#fbc4d1'
+  cinderella_girls:
+    name: Starlight Azure
+    solid: '#1870cf'
+    onSolid: '#ffffff'
+    tint: '#edf6ff'
+    onTint: '#124e96'
+    canvas: '#f4f9ff'
+    border: '#bddcff'
+  million_live:
+    name: Theater Gold
+    solid: '#f2b705'
+    onSolid: '#1c1917'
+    tint: '#fef9e3'
+    onTint: '#785100'
+    canvas: '#fefcf3'
+    border: '#f3db84'
+  sidem:
+    name: 315 Emerald
+    solid: '#098354'
+    onSolid: '#ffffff'
+    tint: '#ebfaf3'
+    onTint: '#075e3b'
+    canvas: '#f4fbf7'
+    border: '#a9e4ca'
+  shiny_colors:
+    name: 283 Prism Sky
+    solid: '#2ebceb'
+    onSolid: '#082f49'
+    tint: '#ecfbff'
+    onTint: '#0b5373'
+    canvas: '#f4fcff'
+    border: '#ade4fa'
+  gakuen:
+    name: Hatsuboshi Vermilion
+    solid: '#d24e06'
+    onSolid: '#ffffff'
+    tint: '#fff3eb'
+    onTint: '#9a3408'
+    canvas: '#fff9f5'
+    border: '#fbc8a8'
+  va_liv:
+    name: Signal Indigo
+    solid: '#4f5bd5'
+    onSolid: '#ffffff'
+    tint: '#eff1ff'
+    onTint: '#2f3894'
+    canvas: '#f6f7ff'
+    border: '#c3c9fa'
+  dearly_stars:
+    name: 876 Sakura Pink
+    solid: '#c9367b'
+    onSolid: '#ffffff'
+    tint: '#fdf0f6'
+    onTint: '#8f1f55'
+    canvas: '#fef6fa'
+    border: '#f6bed9'
+  cross_brand:
+    name: Anniversary Plum
+    solid: '#7c3aed'
+    onSolid: '#ffffff'
+    tint: '#f4f0ff'
+    onTint: '#4c1d95'
+    canvas: '#f9f7ff'
+    border: '#d3c1fe'
+typography:
+  display-hero:
+    fontFamily: '"Outfit", "Noto Sans SC", "Noto Sans JP", sans-serif'
+    fontSize: 'clamp(1.625rem, 3vw, 2.25rem)'
+    fontWeight: '900'
+    lineHeight: '1.15'
+    letterSpacing: '-0.025em'
+  headline-section:
+    fontFamily: '"Outfit", "Noto Sans SC", "Noto Sans JP", sans-serif'
+    fontSize: '1.25rem'
+    fontWeight: '800'
+    lineHeight: '1.3'
+    letterSpacing: '-0.015em'
+  title-card:
+    fontFamily: '"Outfit", "Noto Sans SC", "Noto Sans JP", sans-serif'
+    fontSize: '0.9375rem'
+    fontWeight: '800'
+    lineHeight: '1.35'
+    letterSpacing: '-0.01em'
+  body-base:
+    fontFamily: '"Noto Sans SC", "Noto Sans JP", system-ui, sans-serif'
+    fontSize: '0.875rem'
+    fontWeight: '500'
+    lineHeight: '1.6'
+    letterSpacing: '0'
+  caption-meta:
+    fontFamily: '"Noto Sans SC", "Noto Sans JP", system-ui, sans-serif'
+    fontSize: '0.75rem'
+    fontWeight: '600'
+    lineHeight: '1.45'
+    letterSpacing: '0.01em'
+  mono-data:
+    fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, monospace'
+    fontSize: '0.75rem'
+    fontWeight: '700'
+    lineHeight: '1.35'
+    letterSpacing: '0.02em'
+rounded:
+  xs: 8px
+  sm: 12px
+  md: 16px
+  lg: 20px
+  xl: 24px
+  full: 9999px
+spacing:
+  unit: 4px
+  section-gap: 28px
+  grid-gap: 14px
+  card-pad-sm: 14px
+  card-pad-md: 20px
+  banner-pad-mobile: 20px
+  banner-pad-desktop: 28px
+  container-max: 1280px
+---
+
+# Design System: IM@S 唱片目录（日系企划舞台色块风 · Pop Stage Flat）
+
+> **单一真相源（Single Source of Truth）**：本文件定义 [imas-music-metadata](file:///home/darwinwsl/code/imas-music-metadata) 全部视觉语言、色彩 Token、单层无嵌套结构原则、基础组件与防跑偏约束。任何 UI 新增或重构必须以此为准。
+
+---
+
+## 1. 视觉主题与氛围（Visual Theme & Atmosphere）
+
+**Pop Stage Flat（日系企划舞台色块风 · 零嵌套版）** 是一套专为浅色模式打造的现代日系音乐企划目录视觉体系：
+
+- **饱满的企划大色块（Bold Brand Color Blocks）**：9 大《偶像大师》企划不再缩在 6px 的小圆点里，而是通过顶部 **企划色块瓷砖矩阵**、**全宽实色舞台横幅**、**品牌实色分栏胶囊** 与 **音轨实色编号块** 直接主导界面辨识度。用户切入任意企划，页面的核心大色块与画布微洗底同步切换，瞬间建立所属企划的舞台氛围。
+- **严格零卡片嵌套（Flat Single-Layer Hierarchy）**：摒弃「浅色圆角大框套白卡、白卡里再套浅色圆角条」的套娃视觉噪音。画布本身承载分区留白与微洗底，所有大色块横幅与白底信息卡片均为**最大深度 = 1 的单层容器**，信息密度高但呼吸感克制，兼具高频检索效率与日系官网页的亲和力。
+- **浅色专用（Light-Only Precision）**：明确不维护暗色模式分支，将全部色彩对比度调校集中在浅色画布与高饱和品牌色块之间，保证白天高亮度屏幕与移动端 `toy` 构建下的稳定可读性。
+- **味觉光谱参数**：密度 `6/10`（日常高信息量目录，均衡清晰）、版面变化度 `6/10`（非对称舞台横幅 + 规整封面网格）、动效强度 `5/10`（克制的弹簧轻浮与按压反馈）。
+
+---
+
+## 2. 色彩体系与品牌色角色（Color Palette & Roles）
+
+### 2.1 中性基座（Primary Foundation · Light Only）
+
+绝不使用纯黑 `#000000`，所有深色文字与边框均带轻微冷灰墨水感，确保与 9 种高饱和品牌色和谐共存：
+
+- **Stage Canvas** (`#F4F6FB`) — 默认全局页面底色（`全部企划` 状态）
+- **Pure Surface** (`#FFFFFF`) — 顶栏、搜索框、单层卡片与详情主面板底色
+- **Subtle Surface** (`#EEF2F9`) — 次级胶囊、非活跃分段器底槽、骨架屏底色
+- **Stage Ink** (`#1B2130`) — 主标题、正文主文字、全企划模式横幅大色块底色
+- **Slate Muted** (`#55607A`) — 副标题、词曲编署名、次级元数据文字
+- **Slate Subtle** (`#7A86A1`) — 占位符提示、弱化分隔符、次要计数
+- **Hairline Border** (`#E6ECF6`) — 列表分隔线、单层卡片默认 1px 轮廓
+- **Control Border** (`#D7DFEE`) — 输入框、下拉框、次级描边按钮轮廓
+
+### 2.2 6 色企划棱镜顶条（Brand Prism Bar）
+
+用于顶部 5px 品牌识别条与 `BrandMark` 书脊，按官方企划顺序固定：
+
+`#E12650` (本家) → `#1870CF` (灰姑娘) → `#F2B705` (百万) → `#098354` (SideM) → `#2EBCEB` (闪耀色彩) → `#D24E06` (学园)
+
+### 2.3 9 大企划品牌色矩阵（Brand Palette Tokens）
+
+每个企划必须成组使用以下 **6 个语义角色**，**严禁拆开混用或自造色阶**：
+
+| BrandKey | 企划名 | 色彩命名 | `solid`（大色块/激活态） | `onSolid`（色块上文字） | `tint`（浅底胶囊） | `onTint`（浅底文字） | `canvas`（画布微洗底） | `border`（品牌描边） |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `all` | 全部企划 | Stage Ink | `#1B2130` | `#FFFFFF` | `#EEF2F9` | `#1B2130` | `#F4F6FB` | `#D7DFEE` |
+| `765pro` | 本家 | Stage Rose Red | `#E12650` | `#FFFFFF` | `#FFF0F3` | `#9B1234` | `#FDF6F8` | `#FBC4D1` |
+| `cinderella_girls` | 灰姑娘 | Starlight Azure | `#1870CF` | `#FFFFFF` | `#EDF6FF` | `#124E96` | `#F4F9FF` | `#BDDCFF` |
+| `million_live` | 百万 | Theater Gold | `#F2B705` | **`#1C1917`** | `#FEF9E3` | `#785100` | `#FEFCF3` | `#F3DB84` |
+| `sidem` | SideM | 315 Emerald | `#098354` | `#FFFFFF` | `#EBFAF3` | `#075E3B` | `#F4FBF7` | `#A9E4CA` |
+| `shiny_colors` | 闪耀色彩 | 283 Prism Sky | `#2EBCEB` | **`#082F49`** | `#ECFBFF` | `#0B5373` | `#F4FCFF` | `#ADE4FA` |
+| `gakuen` | 学园 | Hatsuboshi Vermilion | `#D24E06` | `#FFFFFF` | `#FFF3EB` | `#9A3408` | `#FFF9F5` | `#FBC8A8` |
+| `va_liv` | vα-liv | Signal Indigo | `#4F5BD5` | `#FFFFFF` | `#EFF1FF` | `#2F3894` | `#F6F7FF` | `#C3C9FA` |
+| `dearly_stars` | DS | 876 Sakura Pink | `#C9367B` | `#FFFFFF` | `#FDF0F6` | `#8F1F55` | `#FEF6FA` | `#F6BED9` |
+| `cross_brand` | 跨企划 | Anniversary Plum | `#7C3AED` | `#FFFFFF` | `#F4F0FF` | `#4C1D95` | `#F9F7FF` | `#D3C1FE` |
+
+> [!IMPORTANT]
+> **对比度铁律**：`million_live` (`#F2B705`) 与 `shiny_colors` (`#2EBCEB`) 属于高明度品牌色，其大色块表面**必须绑定 `--brand-on-solid`**（深炭 `#1C1917` 与深海青 `#082F49`），**绝对禁止写死 `text-white`**。
+
+### 2.4 功能与外部平台色
+
+- **Error / Alert**：`#D92D50`（浅底 `#FFF0F3`）
+- **Success**：`#0B9660`
+- **Warning**：`#D99B00`
+- **Bilibili Action Accent（仅限 `toy` 模式 B 站跳转按钮）**：实色 `#FB7299`（Hover `#EA5B86`），浅底 `#FFF0F5` + 文字 `#C83A65`
+
+---
+
+## 3. 排版层级规范（Typography Rules）
+
+- **展示与标题字体（Display）**：`"Outfit", "Noto Sans SC", "Noto Sans JP", sans-serif` — 几何圆润现代感，与日文企划英文缩写（`765PRO`、`SideM`、`STARLIGHT MASTER`）高度契合。
+- **正文字体（Body）**：`"Noto Sans SC", "Noto Sans JP", system-ui, sans-serif` — 中日混排清晰、笔画均整，单行正文字宽不超过 `65ch`。
+- **数据等宽字体（Mono）**：`"JetBrains Mono", ui-monospace, SFMono-Regular, monospace` — **所有品番（`COCC-16575`）、发行日期（`2026.11.18`）、碟片/轨号（`D1 · 01`）、发行数量、曲目版本计数** 必须启用 `tabular-nums`。
+
+| 语义层级 | 字号 | 字重 | 行高 | 字距 | 适用场景 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `display-hero` | `clamp(1.625rem, 3vw, 2.25rem)` (26–36px) | `900` | `1.15` | `-0.025em` | 舞台横幅主标题、详情页专辑主标题 |
+| `headline-section` | `1.25rem` (20px) / 移动端 `1.125rem` | `800` | `1.3` | `-0.015em` | 媒体类型标题（`CD` / `Digital`）、区块标题 |
+| `title-card` | `0.9375rem` (15px) | `800` | `1.35` | `-0.01em` | 系列标题、曲目名、人物名、列表行标题 |
+| `body-base` | `0.875rem` (14px) | `500` | `1.6` | `0` | 详情元数据、说明文字、搜索输入 |
+| `caption-meta` | `0.75rem` (12px) | `600` | `1.45` | `0.01em` | 词曲编署名、次级标签、胶囊文字 |
+| `mono-data` | `0.75rem` (12px) / 数字大字 `1.25rem` | `700` | `1.35` | `0.02em` | 品番、日期、轨号、企划瓷砖计数 |
+
+---
+
+## 4. 核心架构铁律：零卡片嵌套（Anti-Nesting Surface Rule）
+
+本设计系统最重要的一条结构红线是 **最大卡片/表面容器嵌套深度 = 1**（`Canvas → Single Surface`）。
+
+### 正确层级 vs 禁止套娃
+
+| 页面 / 区块 | ✅ 正确（单层无嵌套） | ❌ 禁止（套娃嵌套） |
+| :--- | :--- | :--- |
+| **全局舞台画布** | 直接给页面根容器设置当前企划的 `--brand-canvas`（极浅微洗底），内容区块直接落在画布上 | 在画布里再画一个大圆角浅色外框（`.stage-zone`），把横幅和列表全包进去 |
+| **发行总览 · 封面墙** | 企划色块矩阵 → 实色舞台横幅 → **直接铺在画布上的系列分栏头 + 封面网格**（系列之间用留白与细线分隔，不包白卡） | 每个系列包一个白卡片，再在里面放封面卡片 |
+| **发行总览 · 列表视图** | 单层白底面板（或直接画布上），行与行之间仅用 `1px solid var(--border-subtle)` 水平分隔线 | 每条发行记录都包成一个独立圆角卡片，外面还套一层列表大卡片 |
+| **发行详情页** | 顶部 **1 个精简去重的实色圆角品牌横幅**（封面 + 主标题 + 单行核心元信息）；下方桌面端采用 **非对称双栏单层布局**：左主栏为 **「收录曲目」单层白卡**（首屏即可见曲目），右吸顶侧栏为 **「发行规格 + 演唱与制作」单层白卡**（移动端单列折叠）；曲目行间仅用 `1px` 分隔线 + 实色轨号块 | 曲目大白卡里面每首歌又包成一个带背景色的圆角小卡片；或在横幅与详情里重复堆砌同样元信息 |
+| **曲目索引** | 顶部紧凑舞台横幅 + 企划胶囊栏 → **单层白底结构化目录行**（左侧 6px 实色品牌竖条 + 曲名与词曲编行内摘要 + 右侧等宽版本/发行/首录日指标集群），彻底消除稀疏卡片大块空白 | 用空荡荡的大圆角白盒子三列平铺短文本曲目 |
+| **人物索引** | 顶部紧凑舞台横幅 + 角色/企划筛选 → 直接落在画布上的 **紧凑双栏横向名片**（左侧 `44×44` 实色企划首字徽章块 + 中间姓名/配音角色/企划与分工 + 右侧等宽作品总数） | 无视觉锚点的竖向大白卡三列平铺 |
+| **最近更新** | 直接落在画布上的品牌色时间轴 + 单层轻量更新项 | 时间轴外包一层卡片，每个节点又包一层卡片 |
+
+> [!TIP]
+> **判断口诀**：如果一个圆角容器（有背景色或边框）内部已经包含子内容，那么它内部**不再允许出现任何带背景色填充+圆角边框的二级卡片容器**；内部层次只允许通过 **留白、`1px` 细分割线、实色小标（轨号块/企划胶囊）与字重对比** 来拉开。
+
+---
+
+## 5. 基础组件样式与交互状态（Component Stylings）
+
+### 5.1 企划色块瓷砖（`BrandTileDeck` / 企划矩阵）
+- **形态**：`rounded-[14px]` 实色大色块按钮，宽屏桌面端采用 **单行 10 列企划色带（`lg:grid-cols-10`、`min-h-[50px]`）**，平板端 **5×2 网格（`sm:grid-cols-5`）**，移动端横向平滑滚动（单块最小宽度 `88px`）；去除冗余固定前缀，仅展示粗体企划简称与等宽发行总数，为首屏专辑封面留出充裕呼吸空间。
+- **色彩**：始终填充对应企划的 `--brand-solid`，文字使用 `--brand-on-solid`。
+- **内容**：粗体企划简称（`本家` / `灰姑娘` / `百万` 等）与等宽发行总数。
+- **状态**：
+  - `default`：实色展示，略微柔和透明或纯实色（`opacity: 0.88`），保持色块饱满感。
+  - `hover`：`opacity: 1`，向上轻浮 `translateY(-2px)`。
+  - `active / aria-pressed="true"`：`opacity: 1`，双环聚焦外圈 `ring-2 ring-white ring-offset-2`（外圈色为该企划 `--brand-solid`）+ 轻微下投影，一眼锁定当前企划。
+
+### 5.2 实色舞台横幅（`StageBanner`）
+- **形态**：全宽单层 `rounded-[24px]`（移动端 `rounded-[20px]`）大色块，内边距 `20px`（移动端） / `28px`（桌面端），内部右上/右下允许 1 个极克制的低透明纯色几何圆弧装饰（`rgba(255,255,255,0.10)`，深字品牌色如百万黄/闪耀蓝则使用 `rgba(28,25,23,0.06)`），**禁止模糊光晕与渐变堆叠**。
+- **用途**：发行总览页顶（展示当前企划名、发行总量与内嵌搜索框）、发行详情页顶（左侧封面 + 右侧标题与关键元数据胶囊）、曲目/人物/最近更新页头（紧凑版）。
+
+### 5.3 企划胶囊（`BrandBadge`）
+- **形态**：`rounded-full`，分为两种变体：
+  - `solid`（强调型，用于系列标题头、详情横幅外的主标签、列表首标）：背景 `--brand-solid`，文字 `--brand-on-solid`，字重 `700`。
+  - `tint`（克制型，用于多企划共现的曲目卡/人物卡/版本列表）：背景 `--brand-tint`，文字 `--brand-on-tint`，1px 边框 `--brand-border`，带 6px 实色圆点。
+
+### 5.4 按钮（`Button`）
+- **尺寸**：默认高度 `40px`（触控区友好），紧凑型 `32px`（行内工具按钮），圆角 `rounded-full`（主操作/胶囊筛选）或 `rounded-[12px]`（工具控件）。
+- **变体**：
+  - `primary`：背景当前企划 `--brand-solid`，文字 `--brand-on-solid`，Hover 微提亮/微压暗（`brightness(0.95)`），Active `scale-[0.98]`。
+  - `secondary`：纯白底 `#FFFFFF` + `1px solid #D7DFEE` + `#1B2130` 文字，Hover 边框切换为当前企划 `--brand-solid`。
+  - `ghost`：透明底，Hover 呈现 `#EEF2F9`（或 `--brand-tint`）。
+  - `bili`（仅 B 站搜索）：`#FB7299` 实色或浅粉描边，保持 B 站品牌识别且不与本家绯红混淆。
+- **禁忌**：禁用霓虹外发光阴影，禁用线性生硬过渡。
+
+### 5.5 输入与筛选控件（`SearchInput` / `FilterSelect` / `FilterSwitchPill` / `SegmentedControl`）
+- **搜索框**：高度 `44px`，纯白底 `#FFFFFF`，圆角 `rounded-full`（位于舞台横幅内时）或 `rounded-[14px]`（独立工具条时），`1.5px` 边框 `#D7DFEE`，Focus 时显示 `2px` 当前企划 `--brand-solid` 聚焦环。
+- **下拉筛选（`FilterSelect`）**：采用自定义 Pop Stage Flat 浮层菜单（`role="listbox"`），触发器为 `42px` 胶囊按钮（支持前缀提示如「媒体」「排序」及非默认态品牌浅底高亮），展开浮层为 `rounded-[16px]` 白底卡片配品牌浅底激活项与勾选图标，彻底替代原生 OS 下拉菜单。
+- **胶囊开关（`FilterSwitchPill`）**：替代原生复选框；默认白底圆边框，开启后呈现 `--brand-tint` 浅底 + `--brand-solid` 实色勾选圆点。
+- **视图切换分段器（封面墙 / 列表）**：单层底槽 `#EEF2F9`（`rounded-[14px] p-1`），选中项为当前企划实色 `--brand-solid` + `--brand-on-solid`。
+
+### 5.6 专辑封面瓦片（`CoverTile`）与悬浮检视条（`HoverDock`）
+- **封面墙瓦片**：正方 `1:1`，圆角 `rounded-[12px]`，底部轻盈定向投影（`0 4px 12px -4px rgba(27,33,48,0.14)`），Hover 时弹性轻浮 `translateY(-4px) scale(1.03)` + 2px 对应企划品牌色外框。
+- **悬浮检视条（`HoverDock`）**：桌面端 `sticky top-3 z-20`，单层 `rounded-[16px]` **随当前悬停专辑的品牌色实时变色**（`--hover-brand-solid` + `--hover-brand-on-solid`），展示专辑标题、企划、发行日、品番与歌手摘要。
+
+### 5.7 曲目行与版本展开（`TrackRow` & `VariantsDrawer`）
+- **曲目行**：在单层白底曲目面板中以 `1px solid #E6ECF6` 分隔，左侧为 `36px × 36px` 圆角 `rounded-[10px]` **企划实色编号方块**（显示 `01`、`02`，跨碟时上方极小字标 `D2`）；Off Vocal / Drama 曲目编号方块降级为中性浅灰 `#EEF2F9` + `#55607A`，视觉一眼区分主歌与伴奏/广播剧。
+- **版本展开区**：严禁再包白卡片！直接以左侧 `3px solid var(--brand-solid)` 品牌竖条 + `pl-3.5` 缩进呈现，条目间仅用浅分割线。
+
+### 5.8 加载、空态与错误态
+- **加载态**：匹配页面结构的浅灰脉冲骨架块（`#E6ECF6`），不使用孤立的居中旋转圈。
+- **空态**：居中清晰提示文案 + 一键「重置筛选」次级按钮（无表情符号）。
+- **错误态**：左竖条 `#D92D50` 提示条 + 明确错误信息 + 重试按钮。
+
+---
+
+## 6. 布局、间距与响应式原则（Layout & Responsive）
+
+- **内容最大宽度**：`max-w-7xl`（`1280px`），居中，水平边距移动端 `16px`（`px-4`）、桌面端 `32px`（`sm:px-8`）。
+- **基础间距栅格**：`4px` 倍数体系；主区块间距 `24px–32px`，卡片内部统一 `16px–24px`，封面墙间距 `10px–12px`。
+- **响应式折叠**：
+  - `< 768px`：所有多列布局（详情页双栏、曲目/人物网格）严格折叠为单列；顶部企划色块矩阵变为单行横向可滑动色块条（隐藏滚动条、保留右侧渐隐余量暗示）；全局绝不允许横向溢出。
+  - **触控热区**：所有交互按钮、标签、下拉框在移动端保持 ≥ `44px` 有效点击高度（行内极小标签除外，需保证相邻间距避免误触）。
+- **`IS_TOY_BUILD` 移动端容器兼容**：保留现有 `safeArea.top / bottom / left / right` 适配逻辑与固定顶栏，顶部 5px 6 色棱镜条贴合安全区下方，且不依赖暗色系统媒体查询。
+
+---
+
+## 7. 动效与微交互（Motion & Interaction）
+
+- **核心缓动**：弹簧轻弹 `cubic-bezier(0.34, 1.56, 0.64, 1)`（用于封面瓦片、企划瓷砖轻浮），常规状态切换 `160ms ease-out`。
+- **性能铁律**：仅动画 `transform`、`opacity`、`background-color`、`border-color`；严禁动画 `width`、`height`、`top`、`left`。
+- **按压反馈**：所有主按钮与色块瓷砖在 `:active` 时施加 `scale(0.98)` 触觉压感。
+- **无障碍兜底**：在 `@media (prefers-reduced-motion: reduce)` 下自动关闭位移与弹性过渡。
+
+---
+
+## 8. 视觉禁用项（Anti-Patterns · NEVER DO）
+
+1. **禁止卡片嵌套（套娃）**：严禁出现「外层浅色圆角框 → 内层白色圆角卡 → 更内层圆角小卡」的多层套壳结构；最大容器层级严格为 1。
+2. **禁止硬编码未声明色值**：禁止在组件中随意编写 `bg-sky-500`、`text-sky-700`、`bg-slate-900` 或任意未写入本文件与 CSS Token 的 Hex 值。
+3. **禁止高明度品牌色上使用白色文字**：`million_live` (`#F2B705`) 与 `shiny_colors` (`#2EBCEB`) 的实色色块上绝对禁止 `text-white`，必须使用 `--brand-on-solid`。
+4. **禁止残留暗色模式分支**：不再编写 `dark:*` 类名或 `prefers-color-scheme: dark` 覆盖，保持浅色系统纯净一致。
+5. **禁止纯黑与 AI 霓虹风**：禁用 `#000000`，禁用紫蓝霓虹发光阴影，禁用大字渐变填充，禁用毛玻璃乱叠。
+6. **禁止通用默认字体与装饰表情符号**：禁用 `Inter`、`Times New Roman`、`Georgia`；界面文案与按钮中禁用 Emoji 图标（统一使用 `lucide-react` 图标与 `BrandMark` SVG）。
+7. **禁止虚假统计数据**：所有页面展示的数字必须来自真实 JSON 数据，禁止编造占位指标。
+
+---
+
+## 9. 代码映射索引（已落地）
+
+设计系统 Token 与基础原语已在以下文件中落地，后续迭代直接复用并同步回写本文档：
+
+- **CSS Token 真相源**：[src/app/index.css](./src/app/index.css)（含 `--bg-*`、`--ink-*`、`--border-*` 与 `[data-brand="..."]` 作用域变量）
+- **TypeScript 品牌色表**：[src/components/brand-theme.ts](./src/components/brand-theme.ts)（`BRAND_PALETTES`、`BRAND_PRISM_COLORS`、`getBrandPalette`、`brandCssVars`）
+- **可复用 UI 原语**：[src/components/ui/primitives.tsx](./src/components/ui/primitives.tsx)（`BrandPrismBar`、`BrandTileDeck`、`BrandPillBar`、`StageBanner`、`SurfacePanel`、`ActionButton`、`SearchInput`、`FilterSelect`、`FilterSwitchPill`、`SegmentedControl`、`SeriesSectionHeader`、`CreditChip`、`PageSkeleton`、`EmptyState`、`ErrorNotice`）
+- **防跑偏开发规范**：[AGENTS.md](./AGENTS.md)

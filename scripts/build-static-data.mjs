@@ -52,7 +52,9 @@ function strictSongKey(title) {
 }
 
 const NON_SONG_STAGE_RE =
-  /^(?:mc\s*\d*|overture|opening|ending|encore|vtr|interlude|prologue|epilogue|pv|cm|spot|trailer|teaser|digest)\b|^(?:mc|vtr)\d|^(?!(?:オープニング|エンディング)[・\s]*テーマ)(?:オープニング|エンディング|アンコール|幕間|挨拶|開演前|終演後|開演|終演|朗読|オーディオコメンタリー|メイキング|ダイジェスト|特典映像)(?:$|[\s　0-9０-９\-–—~〜「『\(\[（【!！退場の劇])/i
+  /^(?:mc\s*\d*|overture|opening|ending|encore(?:\s*\d+)?$|vtr|interlude|prologue|epilogue|pv|cm|spot|trailer|teaser|digest)\b|^(?:mc|vtr)\d|^(?!(?:オープニング|エンディング)[・\s]*テーマ)(?:オープニング|エンディング|アンコール|幕間|挨拶|開演前|終演後|開演|終演|朗読|オーディオコメンタリー|メイキング|ダイジェスト|特典映像)(?:$|[\s　0-9０-９\-–—~〜「『\(\[（【!！退場の劇])|(?:ジングル|ナレーション|ボイスストーリー|モノローグ|カーテンコール|メイキング|ダイジェスト|オーディオコメンタリー|インタビュー|バラエティ|開演前|終演後|影ナレ|コーナー|の巻$|dj\s*inter|公開録音|\btalks?\b|(?<![a-z])(?:mc|vtr)(?![a-z]))/i
+const NON_SONG_DRAMA_RE =
+  /(?:ジングル|ナレーション|ボイスストーリー|モノローグ|カーテンコール|メイキング|ダイジェスト|オーディオコメンタリー|インタビュー|バラエティ|開演前|終演後|影ナレ|コーナー|の巻$|dj\s*inter|公開録音|\btalks?\b|(?<![a-z])(?:mc|vtr)(?![a-z]))/i
 const PURE_MASTER_TAG_RE = /^(?:M@STER|Starlight\s*Master)\s*VERSION$/i
 const VARIANT_BRACKET_RE =
   /(?:ver\.?|version|バージョン|ヴァージョン|ソロ|solo|game|ゲーム|short|ショート|tv\s*size|tv\s*サイズ|movie|anime|アニメ|full\b|edit\b|long\b|remix|リミックス|arrange|アレンジ|re-?arrange|mix\b|piano|acoustic|8-?bit|live|ライブ|another|アナザー|re-?rec|remaster|rem@ster|m@ster|starlight\s*master|bonus\s*track|オリジナル新曲|用新曲|新曲$|カバー曲|歌[:：]|feat\.|new\s*generations|single\b|album\b|extended|inst\.?|instrumental|カラオケ|off\s*vocal|オフボーカル|伴奏)/i
@@ -393,7 +395,20 @@ async function buildAtlas(sharp, paths) {
       const col = i % 5
       const row = Math.floor(i / 5)
       entries[slug] = [index, col, row]
-      const input = await sharp(paths.get(slug)).resize(cell, cell, { fit: 'cover' }).png().toBuffer()
+      const file = paths.get(slug)
+      const meta = await sharp(file).metadata()
+      const ratio = meta.width && meta.height ? meta.width / meta.height : 1
+      const nonSquare = ratio < 0.85 || ratio > 1.18
+      const input = await sharp(file)
+        .resize(
+          cell,
+          cell,
+          nonSquare
+            ? { fit: 'contain', background: { r: 244, g: 246, b: 251, alpha: 1 } }
+            : { fit: 'cover' },
+        )
+        .png()
+        .toBuffer()
       return { input, left: col * cell, top: row * cell }
     }))
     await sharp({ create: { width: 5 * cell, height: rows * cell, channels: 4, background: 'transparent' } })
@@ -409,6 +424,8 @@ async function thumbnails() {
   mkdirSync('.cover-cache', { recursive: true })
   const pending = releases.filter(r => r.coverImageUrl).values()
   const paths = new Map()
+  const refreshCovers = process.env.REFRESH_COVERS === '1'
+  const coverMaxDim = Number(process.env.COVER_MAX_DIM) || 360
   async function worker() {
     for (const { slug, coverImageUrl } of pending) {
       const safe = /^[a-z0-9_-]{1,180}$/i.test(slug) ? slug :
@@ -416,15 +433,17 @@ async function thumbnails() {
       const file = safe + '.webp'
       const cache = join('.cover-cache', file)
       try {
-        if (!existsSync(cache)) {
+        if (refreshCovers || !existsSync(cache)) {
           const response = await fetch(coverImageUrl, {
             headers: { 'User-Agent': 'imas-music-metadata/1.0' },
             signal: AbortSignal.timeout(35000),
           })
           if (!response.ok) throw Error('HTTP ' + response.status)
           const bytes = await response.arrayBuffer()
-          await sharp(Buffer.from(bytes)).resize(180, 180, { fit: 'inside' })
-            .webp({ quality: 70 }).toFile(cache)
+          await sharp(Buffer.from(bytes))
+            .resize(coverMaxDim, coverMaxDim, { fit: 'inside', withoutEnlargement: true })
+            .webp({ quality: 80 })
+            .toFile(cache)
         }
         if (atlas) {
           paths.set(slug, cache)
@@ -513,17 +532,29 @@ function writeSongs() {
 
   for (const release of catalog.values()) {
     for (const track of release.tracks) {
+      const overrideKey = JSON.stringify([release.slug, String(track.disc), track.number == null ? '' : String(track.number), track.title])
+      const override = songGroupOverrides.get(overrideKey)
+      if (override?.songGroup === '__NON_SONG__') {
+        track.isDrama = true
+        track.isOptional = true
+        continue
+      }
+
       const hasSongCredits = track.lyricists.length > 0 || track.composers.length > 0
       const hasCredits = hasSongCredits || track.arrangers.length > 0
       if (track.isDrama && !hasSongCredits) continue
       const trimmed = track.title.normalize('NFKC').trim()
-      if (!hasCredits && NON_SONG_STAGE_RE.test(trimmed)) continue
+      if (!hasCredits && NON_SONG_STAGE_RE.test(trimmed)) {
+        if (NON_SONG_DRAMA_RE.test(trimmed)) {
+          track.isDrama = true
+          track.isOptional = true
+        }
+        continue
+      }
 
       const parsed = parseSongVariant(track.title, release.mediaType)
       if (!parsed.baseNorm) continue
 
-      const overrideKey = JSON.stringify([release.slug, String(track.disc), track.number == null ? '' : String(track.number), track.title])
-      const override = songGroupOverrides.get(overrideKey)
       const entry = { release, track, parsed, override }
 
       if (override) {

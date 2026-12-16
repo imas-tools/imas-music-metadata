@@ -14,6 +14,9 @@ const html = readFileSync(join(dir, 'index.html'), 'utf8')
 if (/["']\/(assets|data|covers)\//.test(html) || !html.includes('toy-sdk.js')) {
   throw Error('Expected relative assets and Toy SDK in index.html')
 }
+if (/fonts\.g(?:oogleapis|static)\.com/i.test(html)) {
+  throw Error('Toy index.html must not reference external Google Fonts')
+}
 const allowed = new Set(['.html', '.js', '.css', '.json', '.webp', '.png', '.jpg', '.svg', '.ico', '.woff2'])
 const files = readdirSync(dir, { recursive: true }).sort()
   .filter(file => !statSync(join(dir, file)).isDirectory())

@@ -1,32 +1,206 @@
 @import "tailwindcss";
-@custom-variant dark {
-  @media (prefers-color-scheme: dark) {
-    :root:not(.toy-light) & {
-      @slot;
-    }
+
+/*
+ * Design System Tokens — IM@S Pop Stage Flat (Light-Only)
+ * Single source of truth: ./DESIGN.md
+ */
+:root {
+  color-scheme: light;
+
+  /* Neutral Foundation */
+  --bg-canvas: #f4f6fb;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eef2f9;
+  --ink-primary: #1b2130;
+  --ink-muted: #55607a;
+  --ink-subtle: #7a86a1;
+  --border-subtle: #e6ecf6;
+  --border-control: #d7dfee;
+
+  /* Functional & External */
+  --error: #d92d50;
+  --error-tint: #fff0f3;
+  --success: #0b9660;
+  --warning: #d99b00;
+  --bili-pink: #fb7299;
+  --bili-pink-hover: #ea5b86;
+
+  /* Active Brand Scope (default: all) */
+  --brand-solid: #1b2130;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #eef2f9;
+  --brand-on-tint: #1b2130;
+  --brand-canvas: #f4f6fb;
+  --brand-border: #d7dfee;
+  --brand-deco: rgba(255, 255, 255, 0.1);
+
+  /* Typography */
+  --font-display: "Outfit", "Noto Sans SC", "Noto Sans JP", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-sans: "Noto Sans SC", "Noto Sans JP", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Motion */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  font-family: var(--font-sans);
+}
+
+/* Scoped Brand Themes */
+[data-brand="all"] {
+  --brand-solid: #1b2130;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #eef2f9;
+  --brand-on-tint: #1b2130;
+  --brand-canvas: #f4f6fb;
+  --brand-border: #d7dfee;
+  --brand-deco: rgba(255, 255, 255, 0.1);
+}
+[data-brand="765pro"] {
+  --brand-solid: #e12650;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #fff0f3;
+  --brand-on-tint: #9b1234;
+  --brand-canvas: #fdf6f8;
+  --brand-border: #fbc4d1;
+  --brand-deco: rgba(255, 255, 255, 0.12);
+}
+[data-brand="cinderella_girls"] {
+  --brand-solid: #1870cf;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #edf6ff;
+  --brand-on-tint: #124e96;
+  --brand-canvas: #f4f9ff;
+  --brand-border: #bddcff;
+  --brand-deco: rgba(255, 255, 255, 0.12);
+}
+[data-brand="million_live"] {
+  --brand-solid: #f2b705;
+  --brand-on-solid: #1c1917;
+  --brand-tint: #fef9e3;
+  --brand-on-tint: #785100;
+  --brand-canvas: #fefcf3;
+  --brand-border: #f3db84;
+  --brand-deco: rgba(28, 25, 23, 0.06);
+}
+[data-brand="sidem"] {
+  --brand-solid: #098354;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #ebfaf3;
+  --brand-on-tint: #075e3b;
+  --brand-canvas: #f4fbf7;
+  --brand-border: #a9e4ca;
+  --brand-deco: rgba(255, 255, 255, 0.12);
+}
+[data-brand="shiny_colors"] {
+  --brand-solid: #2ebceb;
+  --brand-on-solid: #082f49;
+  --brand-tint: #ecfbff;
+  --brand-on-tint: #0b5373;
+  --brand-canvas: #f4fcff;
+  --brand-border: #ade4fa;
+  --brand-deco: rgba(8, 47, 73, 0.07);
+}
+[data-brand="gakuen"] {
+  --brand-solid: #d24e06;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #fff3eb;
+  --brand-on-tint: #9a3408;
+  --brand-canvas: #fff9f5;
+  --brand-border: #fbc8a8;
+  --brand-deco: rgba(255, 255, 255, 0.12);
+}
+[data-brand="va_liv"] {
+  --brand-solid: #4f5bd5;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #eff1ff;
+  --brand-on-tint: #2f3894;
+  --brand-canvas: #f6f7ff;
+  --brand-border: #c3c9fa;
+  --brand-deco: rgba(255, 255, 255, 0.12);
+}
+[data-brand="dearly_stars"] {
+  --brand-solid: #c9367b;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #fdf0f6;
+  --brand-on-tint: #8f1f55;
+  --brand-canvas: #fef6fa;
+  --brand-border: #f6bed9;
+  --brand-deco: rgba(255, 255, 255, 0.12);
+}
+[data-brand="cross_brand"] {
+  --brand-solid: #7c3aed;
+  --brand-on-solid: #ffffff;
+  --brand-tint: #f4f0ff;
+  --brand-on-tint: #4c1d95;
+  --brand-canvas: #f9f7ff;
+  --brand-border: #d3c1fe;
+  --brand-deco: rgba(255, 255, 255, 0.12);
+}
+
+html,
+body {
+  background: var(--brand-canvas);
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 220ms ease;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+button,
+select,
+input[type="checkbox"] {
+  cursor: pointer;
+}
+
+select {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+input {
+  accent-color: var(--brand-solid);
+}
+
+option {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+}
+
+/* Opacity-only Skeleton Pulse (GPU-composited per DESIGN.md §7) */
+@keyframes ds-pulse {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.52;
   }
 }
 
-:root {
-  color-scheme: light dark;
-  --background: #f8fafc;
-  --foreground: #172033;
-  font-family: system-ui, sans-serif;
+.ds-skeleton {
+  background-color: var(--border-subtle);
+  animation: ds-pulse 1.4s ease-in-out infinite;
 }
-:root.toy-light {
-  color-scheme: light;
+
+.ds-spring {
+  transition-timing-function: var(--ease-spring);
 }
-@media (prefers-color-scheme: dark) {
-  :root:not(.toy-light) {
-    --background: #0f172a;
-    --foreground: #e2e8f0;
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
-body {
-  background: var(--background);
-  color: var(--foreground);
-  overflow-wrap: anywhere;
-}
-button, select, input[type="checkbox"] { cursor: pointer; }
-input { accent-color: #0284c7; }
-option { background: var(--background); }

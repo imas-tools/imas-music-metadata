@@ -1,4 +1,49 @@
-import type { BrandKey, MediaType } from "./types"
+import type { BrandKey, MediaType, OfficialReleaseSummary } from "./types"
+
+function parseCatalogKey(raw: string): { prefix: string; num: number; rest: string } {
+  const norm = raw.normalize("NFKC").trim().toUpperCase()
+  const match = norm.match(/^([A-Z]+)[-_ ]?(\d+)(.*)$/)
+  if (match) {
+    return { prefix: match[1], num: Number(match[2]), rest: match[3] }
+  }
+  return { prefix: norm, num: Number.MAX_SAFE_INTEGER, rest: "" }
+}
+
+export function compareCatalogStrings(a: string, b: string): number {
+  const ka = parseCatalogKey(a)
+  const kb = parseCatalogKey(b)
+  if (ka.prefix !== kb.prefix) return ka.prefix.localeCompare(kb.prefix, "en")
+  if (ka.num !== kb.num) return ka.num - kb.num
+  return ka.rest.localeCompare(kb.rest, "en", { numeric: true, sensitivity: "base" })
+}
+
+export function primaryCatalogNumber(release: Pick<OfficialReleaseSummary, "catalogNumbers">): string {
+  const cats = (release.catalogNumbers ?? []).map(c => c.trim()).filter(Boolean)
+  if (!cats.length) return ""
+  return cats.reduce((best, cur) => (compareCatalogStrings(cur, best) < 0 ? cur : best))
+}
+
+/**
+ * 系列内部按品番自然升序排序（前缀字母 → 数字大小 → 后缀）；
+ * 无品番发行物（如部分数字配信/学园企划）排在有品番之后，按发行日与 slug 稳定排序。
+ */
+export function compareReleasesByCatalog(
+  a: Pick<OfficialReleaseSummary, "catalogNumbers" | "releaseDate" | "slug">,
+  b: Pick<OfficialReleaseSummary, "catalogNumbers" | "releaseDate" | "slug">,
+): number {
+  const ca = primaryCatalogNumber(a)
+  const cb = primaryCatalogNumber(b)
+  if (ca && cb) {
+    const diff = compareCatalogStrings(ca, cb)
+    if (diff !== 0) return diff
+  } else if (ca || cb) {
+    return ca ? -1 : 1
+  }
+  const da = a.releaseDate || "9999-99-99"
+  const db = b.releaseDate || "9999-99-99"
+  if (da !== db) return da.localeCompare(db)
+  return a.slug.localeCompare(b.slug, "en", { numeric: true, sensitivity: "base" })
+}
 
 /**
  * 为各品牌发行物解析干净、贴近官网 Discography 分栏习惯的系列名称。

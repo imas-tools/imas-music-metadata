@@ -1,7 +1,7 @@
 import type { BrandKey, MediaType, SongVariantKind } from "./types"
 
 export const BRAND_META: Record<BrandKey, { label: string; shortLabel: string }> = {
-  "765pro": { label: "765PRO ALLSTARS", shortLabel: "765PRO" },
+  "765pro": { label: "765PRO ALLSTARS", shortLabel: "本家" },
   dearly_stars: { label: "Dearly Stars", shortLabel: "DS" },
   cinderella_girls: { label: "シンデレラガールズ", shortLabel: "灰姑娘" },
   million_live: { label: "ミリオンライブ！", shortLabel: "百万" },
@@ -122,7 +122,10 @@ export function strictSongParts(key: string): { base: string; quals: string } {
 }
 
 export const NON_SONG_STAGE_RE =
-  /^(?:mc\s*\d*|overture|opening|ending|encore|vtr|interlude|prologue|epilogue|pv|cm|spot|trailer|teaser|digest)\b|^(?:mc|vtr)\d|^(?!(?:オープニング|エンディング)[・\s]*テーマ)(?:オープニング|エンディング|アンコール|幕間|挨拶|開演前|終演後|開演|終演|朗読|オーディオコメンタリー|メイキング|ダイジェスト|特典映像)(?:$|[\s　0-9０-９\-–—~〜「『\(\[（【!！退場の劇])/i
+  /^(?:mc\s*\d*|overture|opening|ending|encore(?:\s*\d+)?$|vtr|interlude|prologue|epilogue|pv|cm|spot|trailer|teaser|digest)\b|^(?:mc|vtr)\d|^(?!(?:オープニング|エンディング)[・\s]*テーマ)(?:オープニング|エンディング|アンコール|幕間|挨拶|開演前|終演後|開演|終演|朗読|オーディオコメンタリー|メイキング|ダイジェスト|特典映像)(?:$|[\s　0-9０-９\-–—~〜「『\(\[（【!！退場の劇])|(?:ジングル|ナレーション|ボイスストーリー|モノローグ|カーテンコール|メイキング|ダイジェスト|オーディオコメンタリー|インタビュー|バラエティ|開演前|終演後|影ナレ|コーナー|の巻$|dj\s*inter|公開録音|\btalks?\b|(?<![a-z])(?:mc|vtr)(?![a-z]))/i
+
+export const NON_SONG_DRAMA_RE =
+  /(?:ジングル|ナレーション|ボイスストーリー|モノローグ|カーテンコール|メイキング|ダイジェスト|オーディオコメンタリー|インタビュー|バラエティ|開演前|終演後|影ナレ|コーナー|の巻$|dj\s*inter|公開録音|\btalks?\b|(?<![a-z])(?:mc|vtr)(?![a-z]))/i
 
 export const VARIANT_KIND_ORDER: SongVariantKind[] = [
   "original",

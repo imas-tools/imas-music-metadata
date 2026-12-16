@@ -1,14 +1,31 @@
 'use client'
 
-import { useEffect, useRef, useMemo, useState, type ReactNode } from "react"
-import { LayoutGrid, List, Search } from "lucide-react"
-import { BRAND_META, BRAND_ORDER, normText, type BrandKey, type MediaType, type OfficialReleaseSummary, type SeriesOrderMap } from "../core"
-import type { NavigationAdapter, CoverUrlResolver, DiscographyViewExtensions } from "./types"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { LayoutGrid, List } from "lucide-react"
+import { BRAND_META, BRAND_ORDER, compareReleasesByCatalog, normText, type BrandKey, type MediaType, type OfficialReleaseSummary, type SeriesOrderMap } from "../core"
+import type { CoverUrlResolver, DiscographyViewExtensions, NavigationAdapter } from "./types"
 import { BrandBadge, formatJpDate } from "./BrandBadge"
 import { CoverImage } from "./CoverImage"
+import { brandCssVars, getBrandPalette, type BrandThemeKey } from "./brand-theme"
+import {
+  ActionButton,
+  BrandTileDeck,
+  EmptyState,
+  FilterSelect,
+  FilterSwitchPill,
+  SearchInput,
+  SegmentedControl,
+  SeriesSectionHeader,
+  StageBanner,
+  SurfacePanel,
+} from "./ui/primitives"
 
 const emptyExtensions = {}
 const media: MediaType[] = ["CD", "Digital", "Blu-ray", "DVD", "Other"]
+const mediaOptions: ReadonlyArray<{ value: MediaType | "all"; label: string }> = [
+  { value: "all", label: "全部媒体" },
+  ...media.map(t => ({ value: t, label: t })),
+]
 
 export interface DiscographyQuery {
   brand: BrandKey | "all"
@@ -18,13 +35,13 @@ export interface DiscographyQuery {
   view: "shelf" | "list"
 }
 
-export function readDiscographyQuery({getSearchParam: get}: NavigationAdapter): DiscographyQuery {
+export function readDiscographyQuery({ getSearchParam: get }: NavigationAdapter): DiscographyQuery {
   return {
     brand: BRAND_ORDER.find(key => key === get?.("brand")) ?? "all",
     q: get?.("q") ?? "",
     mediaType: media.find(type => type === get?.("mediaType")) ?? "all",
     includeVideo: get?.("video") === "1",
-    view: get?.("view") === "list" ? "list" : "shelf"
+    view: get?.("view") === "list" ? "list" : "shelf",
   }
 }
 
@@ -37,6 +54,7 @@ export interface DiscographyViewProps<R extends OfficialReleaseSummary = Officia
   seriesOrder?: SeriesOrderMap
   query?: DiscographyQuery
   onQueryChange?: (query: DiscographyQuery) => void
+  onActiveBrandChange?: (brand: BrandThemeKey) => void
   loading?: boolean
   total?: number
   pagination?: ReactNode
@@ -58,6 +76,11 @@ function groupReleases<R extends OfficialReleaseSummary>(
     if (!section.has(series)) section.set(series, [])
     section.get(series)!.push(row)
   }
+  for (const section of groups.values()) {
+    for (const items of section.values()) {
+      items.sort(compareReleasesByCatalog)
+    }
+  }
   if (!seriesOrder) return groups
 
   const ordered = new Map<MediaType, Map<string, R[]>>()
@@ -72,7 +95,7 @@ function groupReleases<R extends OfficialReleaseSummary>(
           entries.sort(([a], [b]) => {
             const ra = rank.get(a) ?? Number.MAX_SAFE_INTEGER
             const rb = rank.get(b) ?? Number.MAX_SAFE_INTEGER
-            return ra !== rb ? ra - rb : (original.get(a)! - original.get(b)!)
+            return ra !== rb ? ra - rb : original.get(a)! - original.get(b)!
           })
         }
       } else {
@@ -108,19 +131,31 @@ function groupReleases<R extends OfficialReleaseSummary>(
   return ordered
 }
 
-const viewButton = "inline-flex h-8 w-9 items-center justify-center rounded-md hover:bg-sky-500/10 aria-pressed:bg-sky-600 aria-pressed:text-white sm:h-9 sm:w-10"
-const tab = "inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs sm:px-3 sm:py-2 sm:text-sm hover:bg-sky-500/10 aria-pressed:bg-sky-600 aria-pressed:text-white"
-
 export function DiscographyView<R extends OfficialReleaseSummary>({
-  releases, navigation, extensions: ext = emptyExtensions, coverUrlResolver, seriesOrder, query, onQueryChange,
-  hideHoverBar = false, loading, total, pagination
+  releases,
+  navigation,
+  extensions: ext = emptyExtensions,
+  coverUrlResolver,
+  seriesOrder,
+  query,
+  onQueryChange,
+  onActiveBrandChange,
+  hideHoverBar = false,
+  loading,
+  total,
+  pagination,
 }: DiscographyViewProps<R>) {
   const [local, setLocal] = useState(() => readDiscographyQuery(navigation))
   const filters = query ?? local
-  const {brand, q, mediaType, includeVideo, view} = filters
+  const { brand, q, mediaType, includeVideo, view } = filters
   const [hover, setHover] = useState<R>()
+
+  useEffect(() => {
+    onActiveBrandChange?.(brand)
+  }, [brand, onActiveBrandChange])
+
   function update(patch: Partial<DiscographyQuery>) {
-    const next = {...filters, ...patch}
+    const next = { ...filters, ...patch }
     if (patch.mediaType && video(patch.mediaType)) next.includeVideo = true
     if (patch.includeVideo === false && video(next.mediaType)) next.mediaType = "all"
     setLocal(next)
@@ -130,73 +165,128 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
       q: next.q || null,
       mediaType: next.mediaType === "all" ? null : next.mediaType,
       video: next.includeVideo ? "1" : null,
-      view: next.view === "list" ? "list" : null
+      view: next.view === "list" ? "list" : null,
     })
     onQueryChange?.(next)
   }
 
   const remote = !!onQueryChange
-  const index = useMemo(() => remote ? [] : releases.map(r =>
-    [r.title, r.series, ...r.catalogNumbers, ...r.artists, ...(r.performers ?? []), ...(r.creators ?? [])].map(normText).join(" ")
-  ), [remote, releases])
+  const index = useMemo(
+    () =>
+      remote
+        ? []
+        : releases.map(r =>
+            [r.title, r.series, ...r.catalogNumbers, ...r.artists, ...(r.performers ?? []), ...(r.creators ?? [])]
+              .map(normText)
+              .join(" "),
+          ),
+    [remote, releases],
+  )
+
   const rows = useMemo(() => {
     if (remote) return releases
     const words = q.trim().split(/\s+/).map(normText)
-    return releases.filter((r, i) =>
-      (brand === "all" || brand === r.brand) &&
-      (mediaType === "all" || mediaType === r.mediaType) &&
-      (includeVideo || !video(r.mediaType)) &&
-      words.every(word => index[i].includes(word)))
+    return releases.filter(
+      (r, i) =>
+        (brand === "all" || brand === r.brand) &&
+        (mediaType === "all" || mediaType === r.mediaType) &&
+        (includeVideo || !video(r.mediaType)) &&
+        words.every(word => index[i].includes(word)),
+    )
   }, [remote, releases, brand, mediaType, includeVideo, q, index])
+
   const [visibleCount, setVisibleCount] = useState(80)
   const sentinel = useRef<HTMLButtonElement>(null)
-  const hasMore = !remote && visibleCount < rows.length
+
   useEffect(() => {
     setVisibleCount(80)
   }, [brand, mediaType, includeVideo, q, view])
-  useEffect(() => {
-    const button = sentinel.current
-    if (!button || typeof IntersectionObserver === "undefined") return
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) setVisibleCount(count => count + 100)
-    }, {rootMargin: "600px 0px"})
-    observer.observe(button)
-    return () => observer.disconnect()
-  }, [hasMore, visibleCount, rows, view])
+
   const current = hover && rows.includes(hover) ? hover : rows[0]
+  const grouped = useMemo(() => (view === "shelf" ? groupReleases(rows, brand, seriesOrder) : null), [view, rows, brand, seriesOrder])
 
-  const grouped = useMemo(() => view === "shelf" ? groupReleases(rows, brand, seriesOrder) : null, [view, rows, brand, seriesOrder])
+  const activePalette = getBrandPalette(brand)
+  const hoverPalette = current ? getBrandPalette(current.brand) : activePalette
+  const hasFilters = brand !== "all" || q.trim() !== "" || mediaType !== "all" || includeVideo
 
-  // Keep the large jacket grid stable while the pointer moves across it.
-  const results = useMemo(() => {
+  // Keep the large jacket grid stable while the pointer moves across it,
+  // and compute exact renderedCount so shelf pagination never disagrees with visible items.
+  const { results, renderedCount } = useMemo(() => {
     function link(r: R) {
       const href = navigation.getReleaseHref(r.slug)
-      return {href, onClick: (event: React.MouseEvent) => navigation.onNavigate?.(href, event)}
+      return { href, onClick: (event: React.MouseEvent) => navigation.onNavigate?.(href, event) }
     }
     function cover(r: R, className?: string) {
-      return <CoverImage slug={r.slug} title={r.title} coverUrl={r.coverImageUrl}
-        coverUrlResolver={coverUrlResolver} className={className} />
+      return (
+        <CoverImage
+          slug={r.slug}
+          title={r.title}
+          coverUrl={r.coverImageUrl}
+          coverUrlResolver={coverUrlResolver}
+          brand={r.brand}
+          className={className}
+        />
+      )
     }
+
     if (view === "list") {
       const shown = remote ? rows : rows.slice(0, visibleCount)
-      return shown.map(r => (
-        <article key={r.slug} className="flex items-center gap-3 border-b border-slate-500/20 py-3 sm:gap-4 sm:py-4">
-          <a {...link(r)} className="size-16 shrink-0 sm:size-20 overflow-hidden rounded">{cover(r)}</a>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <BrandBadge brand={r.brand} label={r.brandLabel} />{r.mediaType} · {formatJpDate(r.releaseDate)}
-              {ext.renderListRowBadges?.(r)}
+      if (!shown.length) return { results: null, renderedCount: 0 }
+      return {
+        renderedCount: shown.length,
+        results: (
+          <SurfacePanel className="mt-5 p-3 sm:p-5">
+            <div className="divide-y divide-[#e6ecf6]">
+              {shown.map(r => (
+                <article key={r.slug} className="flex items-center gap-3.5 py-3.5 first:pt-1 last:pb-1 sm:gap-4 sm:py-4">
+                  <a
+                    {...link(r)}
+                    className="size-16 shrink-0 overflow-hidden rounded-[12px] bg-[#eef2f9] shadow-xs transition duration-150 hover:scale-[1.03] sm:size-20"
+                  >
+                    {cover(r)}
+                  </a>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#55607a]">
+                      <BrandBadge brand={r.brand} label={r.brandLabel} variant="solid" />
+                      <span className="font-mono-data font-bold">
+                        {r.mediaType} · {formatJpDate(r.releaseDate)}
+                      </span>
+                      {ext.renderListRowBadges?.(r)}
+                    </div>
+                    <a
+                      {...link(r)}
+                      className="font-display line-clamp-2 block text-[15px] font-extrabold tracking-tight text-[#1b2130] hover:underline sm:line-clamp-none"
+                    >
+                      {r.title}
+                    </a>
+                    <p className="line-clamp-2 text-xs font-medium text-[#55607a] sm:line-clamp-none">
+                      {r.series && <span>{r.series}</span>}
+                      {r.catalogNumbers.length > 0 && (
+                        <>
+                          {r.series && " · "}
+                          <span className="font-mono-data">{r.catalogNumbers.join(" / ")}</span>
+                        </>
+                      )}
+                      {r.artists.length > 0 && (
+                        <>
+                          {(r.series || r.catalogNumbers.length > 0) && " · "}
+                          <span>{r.artists.join(" · ")}</span>
+                        </>
+                      )}
+                    </p>
+                    {ext.renderListRowExtras?.(r)}
+                  </div>
+                  {ext.renderListRowActions?.(r)}
+                </article>
+              ))}
             </div>
-            <a {...link(r)} className="line-clamp-2 font-semibold hover:underline sm:line-clamp-none">{r.title}</a>
-            <p className="line-clamp-2 text-xs opacity-70 sm:line-clamp-none">{[r.series, ...r.catalogNumbers, ...r.artists].filter(Boolean).join(" · ")}</p>
-            {ext.renderListRowExtras?.(r)}
-          </div>
-          {ext.renderListRowActions?.(r)}
-        </article>
-      ))
+          </SurfacePanel>
+        ),
+      }
     }
+
     let rendered = 0
-    return Array.from(grouped!, ([type, groups]) => {
+    const sections = Array.from(grouped!, ([type, groups]) => {
       if (!groups.size || (!remote && rendered >= visibleCount)) return null
       const visibleGroups: [string, R[]][] = []
       for (const entry of groups) {
@@ -205,80 +295,232 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
         rendered += entry[1].length
       }
       if (!visibleGroups.length) return null
+
       return (
-        <section key={type} className="my-4 sm:my-6">
-          <h2 className="border-l-4 border-sky-500 pl-2 text-lg font-bold sm:pl-3 sm:text-xl">{type}</h2>
-          {visibleGroups.map(([series, items]) => (
-            <div key={series} className="mt-3.5 sm:mt-5 [content-visibility:auto] [contain-intrinsic-size:auto_220px]">
-              <h3 className="mb-1.5 text-[13px] font-semibold sm:mb-2 sm:text-sm">{series} <span className="opacity-50">{items.length}</span></h3>
-              <div className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-4 sm:flex sm:flex-wrap sm:gap-2">
-                {items.map(r => (
-                  <div key={r.slug} onMouseEnter={() => setHover(r)} onFocus={() => setHover(r)}
-                    className={`group relative aspect-square w-full overflow-hidden rounded shadow-sm transition hover:z-10 hover:scale-105 focus-within:ring-2 sm:size-[100px] ${ext.getTileRingClass?.(r) ?? ""}`}>
-                    <a {...link(r)} className="block size-full" aria-label={r.title}>
-                      {cover(r, ext.getTileImageClass?.(r))}
-                    </a>
-                    <div className="pointer-events-none absolute inset-0">{ext.renderTileOverlay?.(r)}</div>
-                    {ext.renderTileHoverActions && <div className="absolute right-1 bottom-1 invisible group-focus-within:visible group-hover:visible">
-                      {ext.renderTileHoverActions(r)}
-                    </div>}
-                  </div>
-                ))}
+        <section key={type} className="mt-4 sm:mt-5">
+          <div className="mb-3 flex items-center gap-2.5">
+            <span
+              style={{ backgroundColor: activePalette.solid, color: activePalette.onSolid }}
+              className="font-mono-data inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider"
+            >
+              {type}
+            </span>
+            <h2 className="font-display text-base font-black tracking-tight text-[#1b2130] sm:text-lg">
+              {type === "CD" ? "实体唱片" : type === "Digital" ? "数字配信" : type}
+            </h2>
+          </div>
+
+          {visibleGroups.map(([series, items]) => {
+            const uniqueBrands = BRAND_ORDER.filter(b => items.some(r => r.brand === b))
+            const singleBrand = brand !== "all" ? brand : uniqueBrands.length === 1 ? uniqueBrands[0] : "all"
+            const seriesBadge =
+              brand === "all" && uniqueBrands.length > 0 ? (
+                <div className="flex shrink-0 flex-wrap items-center gap-1">
+                  {uniqueBrands.map(b => (
+                    <BrandBadge key={b} brand={b} label={BRAND_META[b].shortLabel} variant="solid" />
+                  ))}
+                </div>
+              ) : undefined
+            return (
+              <div key={series} className="mt-5 first:mt-0 [content-visibility:auto] [contain-intrinsic-size:auto_220px]">
+                <SeriesSectionHeader
+                  brand={singleBrand}
+                  badge={seriesBadge}
+                  title={series}
+                  count={items.length}
+                />
+                <div className="grid grid-cols-3 gap-2.5 min-[360px]:grid-cols-4 sm:flex sm:flex-wrap sm:gap-3">
+                  {items.map(r => {
+                    const rp = getBrandPalette(r.brand)
+                    return (
+                      <div
+                        key={r.slug}
+                        onMouseEnter={() => setHover(r)}
+                        onFocus={() => setHover(r)}
+                        style={{ "--tile-brand": rp.solid } as React.CSSProperties}
+                        className={`ds-spring group relative aspect-square w-full overflow-hidden rounded-[12px] border-2 border-transparent bg-white shadow-[0_4px_12px_-4px_rgba(27,33,48,0.16)] transition duration-200 hover:z-10 hover:-translate-y-1 hover:scale-[1.04] hover:border-[var(--tile-brand)] hover:shadow-[0_12px_22px_-10px_rgba(27,33,48,0.28)] focus-within:border-[var(--tile-brand)] focus-within:ring-2 focus-within:ring-[var(--tile-brand)] sm:size-[104px] ${ext.getTileRingClass?.(r) ?? ""}`}
+                      >
+                        <a {...link(r)} className="block size-full" aria-label={r.title}>
+                          {cover(r, ext.getTileImageClass?.(r))}
+                        </a>
+                        <div className="pointer-events-none absolute inset-0">{ext.renderTileOverlay?.(r)}</div>
+                        {ext.renderTileHoverActions && (
+                          <div className="invisible absolute right-1 bottom-1 group-focus-within:visible group-hover:visible">
+                            {ext.renderTileHoverActions(r)}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </section>
       )
     })
-  }, [rows, grouped, remote, visibleCount, view, navigation, coverUrlResolver, ext])
+    return { results: sections, renderedCount: rendered }
+  }, [rows, grouped, remote, visibleCount, view, navigation, coverUrlResolver, ext, brand, activePalette])
 
-  return <div aria-busy={loading}>
-    {ext.renderHeaderBanner?.()}
-    <div className="mb-2 sm:mb-4 -mx-3 flex flex-nowrap gap-1.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
-      <button type="button" className={tab} aria-pressed={brand === "all"} onClick={() => update({brand:"all"})}>全部</button>
-      {BRAND_ORDER.map(key => <button type="button" key={key} className={tab}
-        aria-pressed={brand === key} onClick={() => update({brand:key})}>
-        {BRAND_META[key].shortLabel}{ext.renderBrandStats?.(key)}
-      </button>)}
-    </div>
-    <div className="flex flex-col gap-2 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-      <label className="flex h-10 min-w-0 items-center sm:min-w-40 sm:flex-1 gap-2 rounded-lg border border-slate-400/50 px-3 py-2 focus-within:ring-2">
-        <Search size={16} />
-        <input type="search" className="min-w-0 flex-1 bg-transparent outline-none" aria-label="搜索" placeholder="标题、系列、品番、歌手、声优或创作者" value={q} onChange={e => update({q:e.target.value})} />
-      </label>
-      <div className="flex items-center justify-between gap-2 whitespace-nowrap text-xs sm:gap-3 sm:text-sm">
-        <div className="flex items-center gap-2 sm:gap-3">
-          <select aria-label="媒体类型" className="h-9 rounded-lg border border-slate-400/50 px-1.5 sm:h-10 sm:px-2" value={mediaType}
-            onChange={e => update({mediaType:e.target.value as DiscographyQuery["mediaType"]})}>
-            <option value="all">全部媒体</option>
-            {media.map(t => <option key={t}>{t}</option>)}
-          </select>
-          <label className="inline-flex h-9 items-center gap-1.5">
-            <input type="checkbox" checked={includeVideo} onChange={e => update({includeVideo:e.target.checked})} />
-            含影像
-          </label>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <span className="tabular-nums opacity-75" role="status">{loading ? "载入中…" : `${total ?? rows.length} 张`}</span>
-          <div className="flex rounded-lg bg-slate-500/10 p-0.5">
-            <button type="button" className={viewButton} aria-label="封面墙" aria-pressed={view === "shelf"} onClick={() => update({view:"shelf"})}><LayoutGrid size={17} /></button>
-            <button type="button" className={viewButton} aria-label="列表" aria-pressed={view === "list"} onClick={() => update({view:"list"})}><List size={17} /></button>
+  const hasMore = !remote && renderedCount < rows.length
+  const remainingCount = Math.max(0, rows.length - renderedCount)
+
+  useEffect(() => {
+    const button = sentinel.current
+    if (!button || typeof IntersectionObserver === "undefined") return
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) setVisibleCount(count => count + 100)
+      },
+      { rootMargin: "600px 0px" },
+    )
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [hasMore, visibleCount, rows, view])
+
+  return (
+    <div aria-busy={loading} data-brand={brand} style={brandCssVars(brand)} className="space-y-3 sm:space-y-3.5">
+      {ext.renderHeaderBanner?.()}
+
+      {/* 01 Sleek single-row solid brand color-block spectrum directly on canvas */}
+      <BrandTileDeck
+        brands={BRAND_ORDER}
+        value={brand}
+        onChange={next => update({ brand: next })}
+        totalCount={remote ? total : releases.length}
+        renderCount={key => ext.renderBrandStats?.(key)}
+      />
+
+      {/* 02 Compact single-layer Stage Banner directly on canvas */}
+      <StageBanner brand={brand} compact>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <h2 className="font-display text-xl font-black tracking-tight sm:text-2xl">
+              {brand === "all" ? "全企划唱片舞台" : `${BRAND_META[brand].shortLabel} 发行目录`}
+            </h2>
+            <span className="font-mono-data text-[11px] font-bold tracking-[0.08em] uppercase opacity-80">
+              {activePalette.jpSubtitle}
+            </span>
+          </div>
+          <div className="w-full lg:max-w-md">
+            <SearchInput
+              variant="banner"
+              value={q}
+              onChange={value => update({ q: value })}
+              placeholder="搜索标题、系列、品番、歌手、声优或创作者"
+            />
           </div>
         </div>
+      </StageBanner>
+
+      {/* 03 Compact Filter Bar directly on canvas */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterSelect
+            brand={brand}
+            prefixLabel="媒体"
+            ariaLabel="媒体类型"
+            value={mediaType}
+            options={mediaOptions}
+            onValueChange={next => update({ mediaType: next })}
+          />
+          <FilterSwitchPill
+            brand={brand}
+            checked={includeVideo}
+            onChange={checked => update({ includeVideo: checked })}
+          >
+            含影像
+          </FilterSwitchPill>
+          {ext.renderFilterExtras?.()}
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <span className="font-mono-data text-xs font-bold text-[#55607a] sm:text-[13px]" role="status">
+            {loading ? "载入中…" : `${(total ?? rows.length).toLocaleString()} 张`}
+          </span>
+          <SegmentedControl
+            brand={brand}
+            value={view}
+            onChange={next => update({ view: next })}
+            options={[
+              { value: "shelf", label: <LayoutGrid size={16} />, ariaLabel: "封面墙" },
+              { value: "list", label: <List size={16} />, ariaLabel: "列表" },
+            ]}
+          />
+        </div>
       </div>
-      {ext.renderFilterExtras?.()}
+
+      {/* 04 Sleek Brand-Linked Sticky Hover Dock (Desktop) */}
+      {!hideHoverBar && view === "shelf" && current && (
+        <aside
+          style={{
+            backgroundColor: hoverPalette.solid,
+            color: hoverPalette.onSolid,
+          }}
+          className="sticky top-[74px] z-20 hidden items-center gap-3 rounded-[14px] px-3.5 py-2 shadow-[0_10px_20px_-12px_rgba(27,33,48,0.28)] transition-colors duration-200 sm:flex"
+        >
+          <div className="size-9 shrink-0 overflow-hidden rounded-[8px] bg-white/15 shadow-xs">
+            <CoverImage
+              slug={current.slug}
+              title={current.title}
+              coverUrl={current.coverImageUrl}
+              coverUrlResolver={coverUrlResolver}
+              brand={current.brand}
+            />
+          </div>
+          <div className="flex min-w-0 flex-1 items-baseline gap-3">
+            <strong className="font-display shrink-0 max-w-[46%] truncate text-[13.5px] font-black tracking-tight">
+              {current.title}
+            </strong>
+            <span className="font-mono-data hidden min-w-0 flex-1 truncate text-[11.5px] opacity-85 lg:inline">
+              {[
+                current.brandLabel,
+                formatJpDate(current.releaseDate),
+                ...current.catalogNumbers,
+                ...current.artists.slice(0, 3),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </div>
+          {ext.renderHoverBarExtras?.(current)}
+        </aside>
+      )}
+
+      {/* 05 Empty State or Results */}
+      {!loading && !rows.length && (
+        <EmptyState
+          title="没有符合条件的发行物"
+          description="可以尝试放宽关键词或重置当前企划与媒体筛选。"
+          action={
+            hasFilters ? (
+              <ActionButton
+                variant="primary"
+                brand={brand}
+                onClick={() => update({ brand: "all", q: "", mediaType: "all", includeVideo: false })}
+              >
+                重置全部筛选
+              </ActionButton>
+            ) : undefined
+          }
+        />
+      )}
+
+      {results}
+
+      {hasMore && (
+        <div className="pt-2 text-center">
+          <ActionButton
+            ref={sentinel}
+            variant="secondary"
+            onClick={() => setVisibleCount(count => count + 100)}
+          >
+            加载更多（剩余 <span className="font-mono-data">{remainingCount.toLocaleString()}</span> 张）
+          </ActionButton>
+        </div>
+      )}
+
+      {pagination}
     </div>
-    {!loading && !rows.length && <p className="py-12 text-center">没有符合条件的发行物</p>}
-    {!hideHoverBar && view === "shelf" && current && <aside className="sticky top-2 z-20 mt-4 hidden sm:flex items-center gap-3 rounded-lg bg-slate-900/95 px-4 py-3 text-sm text-white shadow-md dark:bg-slate-700">
-      <div className="min-w-0 flex-1">
-        <strong className="block truncate">{current.title}</strong>
-        <p className="truncate text-xs text-slate-300">{[current.brandLabel, formatJpDate(current.releaseDate), ...current.catalogNumbers, ...current.artists].filter(Boolean).join(" · ")}</p>
-      </div>
-      {ext.renderHoverBarExtras?.(current)}
-    </aside>}
-    {results}
-    {hasMore && <button ref={sentinel} type="button" className="mx-auto my-4 block px-4 py-2 text-sm opacity-70 hover:opacity-100"
-      onClick={() => setVisibleCount(count => count + 100)}>加载更多</button>}
-    {pagination}
-  </div>
+  )
 }

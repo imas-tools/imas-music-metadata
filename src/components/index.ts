@@ -1,4 +1,6 @@
 export * from "./types"
+export * from "./brand-theme"
+export * from "./ui/primitives"
 export * from "./CoverImage"
 export * from "./BrandBadge"
 export * from "./DiscographyView"
