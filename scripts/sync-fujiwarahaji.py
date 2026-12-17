@@ -296,9 +296,13 @@ def pick_song_candidate(
     disc_song_ids: set[int] | None = None,
 ) -> tuple[dict | None, str]:
     key = norm_song_base(title)
-    if not key or len(key) <= 1:
+    if not key:
         return None, "short_or_empty_key"
     cands = fh_by_norm.get(key, [])
+    if len(key) <= 1:
+        primary = PRIMARY_FH_TYPE.get(brand)
+        exact = [c for c in cands if c.get("music_type") == primary]
+        return (exact[0], "single_char_exact_brand") if len(exact) == 1 else (None, "short_or_empty_key")
     if not cands:
         return None, "no_match"
     if len(cands) == 1:
@@ -474,6 +478,46 @@ def extract_fh_track_artists(
     return artists, performers, "ok"
 
 
+EXPLICIT_VER_ROLES_RE = re.compile(
+    r"[\[\(（【]\s*(?P<who>[^\]\)）】]{1,80}?)\s*(?:solo\s*)?(?:ver\.?|バージョン)\s*[\]\)）】]",
+    re.I,
+)
+BARE_SOLO_ROLES_RE = re.compile(
+    r"(?:\s+|(?<=[)）]))(?P<who>[^\s()（）\[\]]{2,16}?)\s*solo\s*ver\.?\s*$",
+    re.I,
+)
+
+
+def extract_explicit_title_artists(
+    track_title: str, release_date: str, roster: Roster
+) -> tuple[list[str], list[str]]:
+    """Extract canonical character artists/performers when track title explicitly names them,
+    e.g. '初 [氷渡香名江 Solo ver.]' or 'Campus mode!![倉本千奈・篠澤 広 ver.]'.
+    Returns non-empty only when every split token resolves to a known canonical role in roster.roles.
+    """
+    raw_who = ""
+    for m in EXPLICIT_VER_ROLES_RE.finditer(track_title):
+        raw_who = m.group("who").strip()
+    if not raw_who:
+        bm = BARE_SOLO_ROLES_RE.search(track_title)
+        if bm:
+            raw_who = bm.group("who").strip()
+    if not raw_who:
+        return [], []
+    parts = [p.strip() for p in re.split(r"[・･/／、,]", raw_who) if p.strip()]
+    if not parts:
+        return [], []
+    roles: list[str] = []
+    for part in parts:
+        canon = roster.canon_role(part)
+        if canon not in roster.roles:
+            return [], []
+        roles.append(canon)
+    roles = dedup_preserve(roles)
+    perf_pairs = [(r, roster.resolve_va_for_role(r, release_date)) for r in roles]
+    return roles, roster.build_performers(perf_pairs)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Sync & align metadata from fujiwarahaji.me API v4")
     parser.add_argument("--cache-dir", type=Path, default=ROOT / ".fujiwarahaji_cache")
@@ -549,7 +593,8 @@ def main():
                 or not (t["curated_composers"] or t["composers"])
                 or not (t["curated_arrangers"] or t["arrangers"])
             )
-            if not missing_cred:
+            need_song_artists = brand == "gakuen" and not is_off and not t["curated_artists"]
+            if not missing_cred and not need_song_artists:
                 continue
             cand, reason = pick_song_candidate(t["title"], brand, fh_by_norm, disc_song_ids)
             if not cand:
@@ -594,12 +639,15 @@ def main():
     songs_filled_tracks = 0
     songs_fh_empty = 0
     songs_http_err = 0
+    song_details_by_key: dict[tuple[str, str, str, str], tuple[dict, dict, dict, dict]] = {}
     for brand, rel, t, stub, _match_reason in planned_songs:
         detail = client.get_music(stub["song_id"])
         if not detail or "_error" in detail:
             songs_http_err += 1
             continue
         is_off = bool(OFFVOCAL_RE.search(t["title"]))
+        if brand == "gakuen" and not is_off and not t["curated_artists"]:
+            song_details_by_key[(rel["slug"], t["disc"], t["track_number"], t["title"])] = (rel, t, stub, detail)
         is_remix = bool(REMIX_RE.search(t["title"]))
         raw_lyr = [html.unescape(x["name"]) for x in (detail.get("lyrics") or []) if x.get("name")]
         raw_comp = [html.unescape(x["name"]) for x in (detail.get("composer") or []) if x.get("name")]
@@ -697,6 +745,38 @@ def main():
                 row["fh_disc_id"] = str(stub["tax_id"])
                 if not row["fh_song_id"] and chosen.get("song_id"):
                     row["fh_song_id"] = str(chosen["song_id"])
+
+    # Song-level artist fallback for Gakuen Digital & un-disced releases (never overrides disc-level matches)
+    song_artists_filled = 0
+    for slug, rel in releases.items():
+        if rel["brand"] != "gakuen" or rel["media_type"] not in ("CD", "Digital") or OST_ALBUM_RE.search(rel["title"]):
+            continue
+        for t in tracks_by_rel.get(slug, []):
+            if t["curated_artists"] or OFFVOCAL_RE.search(t["title"]) or DRAMA_RE.search(t["title"]) or BGM_TITLE_RE.search(t["title"]):
+                continue
+            key = (slug, t["disc"], t["track_number"], t["title"])
+            existing_row = enrichment.get(key)
+            if existing_row and existing_row["artists"]:
+                continue
+
+            artists, performers = extract_explicit_title_artists(t["title"], rel["release_date"], roster)
+            song_id_str = ""
+            if not artists and key in song_details_by_key:
+                _rel, _t, stub, detail = song_details_by_key[key]
+                if not EXPLICIT_VER_ROLES_RE.search(t["title"]) and not REMIX_RE.search(t["title"]):
+                    a, p, _st = extract_fh_track_artists(detail, t["title"], rel["release_date"], roster)
+                    if a:
+                        artists, performers = a, p
+                        song_id_str = str(stub["song_id"])
+
+            if artists:
+                song_artists_filled += 1
+                row = get_row(slug, t["disc"], t["track_number"], t["title"])
+                row["artists"] = SEP.join(artists)
+                if performers:
+                    row["performers"] = SEP.join(performers)
+                if song_id_str and not row["fh_song_id"]:
+                    row["fh_song_id"] = song_id_str
 
     # Sort deterministically by brand order, release_slug, disc, track_number
     brand_rank = {b: i for i, b in enumerate(BRANDS)}
