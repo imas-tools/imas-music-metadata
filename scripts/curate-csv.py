@@ -4,7 +4,7 @@ import re
 import runpy
 import sys
 import unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,10 +29,25 @@ PROSE = re.compile(
     r"盛りだくさん|作詞|自分の|番組|活動を|Blu-ray|SOLO VERSION|メドレー|^\d+\."
 )
 RADIO = re.compile(r"from (?:THE IDOLM@STER STATION!!!|CINDERELLA PARTY!|デレラジ☆)(?=$|[)）])")
+RADIO_TITLE = re.compile(r"THE IDOLM@STER STATION|THE IDOLM@STER RADIO|CINDERELLA PARTY", re.I)
+BD_BUNDLED_LIVE = re.compile(r"BD付|Blu-ray付")
+COMMENTARY = re.compile(r"OPENING\s*[~〜]")
 LABEL = re.compile(r"^(?:歌|トーク|名)[:：]\s*")
 STUDIO = re.compile(r"[（(]\s*(?:BNSI|NBGI|MONACA|TRYTONELABO|Arte Refact)\s*[)）]|"
                     r"(?:BNSI|NBGI|MONACA|TRYTONELABO|Arte Refact)\s*[(（]", re.I)
 MEMBER = re.compile(r"([^()（）]+)[(（]\s*CV[.:：．]?\s*([^()（）]+)[)）]", re.I)
+VA_TYPOS = {"夏川椎名": "夏川椎菜", "渡辺優衣": "渡部優衣"}
+
+VA_ONLY = roster.known_vas - set(roster.roles.keys())
+_va_roles = defaultdict(list)
+for _role, _va in roster.roles.items():
+    if _va:
+        _va_roles[_va].append(_role)
+for _role, _rc in roster.recast_cutoffs.items():
+    for _va in (_rc.get("before"), _rc.get("after")):
+        if _va and _role not in _va_roles[_va]:
+            _va_roles[_va].append(_role)
+UNIQUE_VA_ROLE = {va: roles[0] for va, roles in _va_roles.items() if len(roles) == 1}
 
 
 def known(name, date):
@@ -66,6 +81,11 @@ def bracket_members(name, date):
 
 def normalize_artist(name):
     name = name.lstrip(";").strip()
+    for typo, fixed in VA_TYPOS.items():
+        if typo in name:
+            name = name.replace(typo, fixed)
+    name = name.replace("双海亜美/真美", "双海亜美・双海真美")
+    name = re.sub(r"with今井&たかはし[)）]?$", " + 今井麻美 + たかはし智秋", name)
     name = re.sub(r"^([^.()（）]+?)\.{2,}\s*CV[.:：．]?\s*(.+)$", r"\1(CV:\2)", name, flags=re.I)
     name = re.sub(r" (?:ver\.|_)$", "", name).rstrip()
     name = re.sub(r"^THE IDOLM@STE CINDERELLA GIRLS\b", "THE IDOLM@STER CINDERELLA GIRLS", name)
@@ -144,8 +164,11 @@ def match(name, date, title, album):
 
 def curate(row, release, unmatched):
     track = "release_slug" in row
+    is_video = release["media_type"] in ("Blu-ray", "DVD")
+    is_radio = bool(RADIO_TITLE.search(release["title"]))
+    is_bd_bundled_char_live = (not is_video) and (not is_radio) and bool(BD_BUNDLED_LIVE.search(release["title"]))
     artists, performers = [], []
-    raw_items = [unicodedata.normalize("NFC", item.strip()) for item in row["artists"].split(SEP)]
+    raw_items = [unicodedata.normalize("NFC", item.strip()) for item in row["artists"].split(SEP)] if row["artists"].strip() else []
     merged_items = []
     i = 0
     while i < len(raw_items):
@@ -155,6 +178,14 @@ def curate(row, release, unmatched):
         else:
             merged_items.append(raw_items[i])
             i += 1
+    if not track and is_video:
+        # Drop audio-commentary cast snippets (e.g. SideM Live BD "OPENING~...MC:VA1 | VA2 | VA3")
+        filtered_items = []
+        for item in merged_items:
+            if COMMENTARY.search(item):
+                break
+            filtered_items.append(item)
+        merged_items = filtered_items
     for name in merged_items:
         if not track and name == row["title"]:
             continue
@@ -167,8 +198,32 @@ def curate(row, release, unmatched):
         name = ALIASES.get(name, name)
         hit = match(normalize_artist(name), release["release_date"], row["title"] if track else "", release["title"])
         if hit:
-            artists.extend(hit[1])
-            performers.extend(hit[2])
+            hit_artists, hit_performers = hit[1], hit[2]
+            if is_bd_bundled_char_live:
+                # BD-bundled live character songs (e.g. Million Radio limited BD) credit VAs without (角色役):
+                # map unique VA -> character role instead of polluting real-name person artists.
+                for a in hit_artists:
+                    if a in VA_ONLY:
+                        role = UNIQUE_VA_ROLE.get(a)
+                        if role:
+                            artists.append(role)
+                            performers.append(f"{a} ({role})")
+                        else:
+                            performers.append(a)
+                    else:
+                        artists.append(a)
+                for p in hit_performers:
+                    if p in VA_ONLY and p in UNIQUE_VA_ROLE:
+                        performers.append(f"{p} ({UNIQUE_VA_ROLE[p]})")
+                    else:
+                        performers.append(p)
+            elif is_video and not is_radio:
+                # Non-radio Live Blu-ray/DVD bare VA names are stage performers, not real-name vocal artists.
+                artists.extend(a for a in hit_artists if a not in VA_ONLY)
+                performers.extend(hit_performers)
+            else:
+                artists.extend(hit_artists)
+                performers.extend(hit_performers)
         elif not track and (
             (len(name) >= 3 and name in release["title"])
             or re.fullmatch(
@@ -204,6 +259,8 @@ def main():
     unmatched = Counter()
     pending = []
     releases = {}
+    track_artists_by_slug = defaultdict(set)
+    track_artist_rows_by_slug = Counter()
     for name, key in (("releases", "RELEASE"), ("tracks", "TRACK")):
         total = curated = 0
         for brand in schema["BRANDS"]:
@@ -216,11 +273,28 @@ def main():
                     release = releases[row["release_slug"]]
                 curate(row, release, unmatched)
                 curated += bool(row["curated_artists"])
+                if key == "TRACK" and row["curated_artists"]:
+                    track_artists_by_slug[row["release_slug"]].update(row["curated_artists"].split(SEP))
+                    track_artist_rows_by_slug[row["release_slug"]] += 1
             total += len(rows)
             pending.append((path, schema[key], rows))
         path = DATA / "overrides" / (name + "_overrides.csv")
         pending.append((path, schema[key], read_rows(path, key)))
         print(f"{name}: {curated}/{total} with curated artists")
+    # When a release already has track-level curated artists across multiple tracks,
+    # demote extra album-level bare VAs (typically talk/bonus-disc guests like
+    # CINDERELLA PARTY! トーク) from curated_artists; they remain in curated_performers.
+    for slug, track_artists in track_artists_by_slug.items():
+        if track_artist_rows_by_slug[slug] < 2:
+            continue
+        release = releases.get(slug)
+        if not release or not release["curated_artists"]:
+            continue
+        kept = [
+            a for a in release["curated_artists"].split(SEP)
+            if a not in VA_ONLY or a in track_artists
+        ]
+        release["curated_artists"] = SEP.join(kept)
     for args in pending:
         schema["write_csv"](*args)
     print("Studio annotations in curated credits: 0")

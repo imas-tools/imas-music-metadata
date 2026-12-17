@@ -64,7 +64,7 @@ def audit(root):
         release = releases[slug]
         location = dict(brand=release["brand"], slug=slug, title=track["title"],
                         disc=track["disc"], track_number=track["track_number"])
-        if track["artists"].strip() and not track["curated_artists"].strip():
+        if track["artists"].strip() and not (track["curated_artists"].strip() or track["curated_performers"].strip()):
             issues["track_artist_unmatched"].append(dict(location, value=track["artists"]))
         check_artists(track, location, release["release_date"])
         for field in ("curated_lyricists", "curated_composers", "curated_arrangers"):

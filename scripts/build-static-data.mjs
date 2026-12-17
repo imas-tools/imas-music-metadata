@@ -250,10 +250,12 @@ for (const r of load('releases', ['slug'])) {
   const { slug, brand, label, source, url, title, series } = r
   if (catalog.has(slug) || !brands.includes(brand)) throw Error('Invalid release ' + slug)
   const releaseBrands = releaseBrandsMap.get(slug) ?? [brand]
+  const releaseHasCommentary = /OPENING\s*[~〜]/.test(r.artists)
   const release = {
     slug, canonicalKey: r.canonical_key, brand, brands: releaseBrands, brandLabel: labels[brand], label, source,
     url, title, series, mediaType: r.media_type, catalogNumbers: list(r.catalog_numbers),
-    releaseDate: r.release_date, coverImageUrl: r.cover_image_url, artists: list(r.curated_artists || r.artists),
+    releaseDate: r.release_date, coverImageUrl: r.cover_image_url,
+    artists: list(r.curated_artists || (r.curated_performers || releaseHasCommentary ? '' : r.artists)),
     rawArtists: list(r.artists), performers: list(r.curated_performers),
     contentUpdatedAt: r.content_updated_at, firstSeenAt: r.first_seen_at,
     alternateUrls: list(r.alternate_urls), priceJpy: r.price_jpy ? Number(r.price_jpy) : null,
@@ -319,11 +321,11 @@ for (const t of rows) {
   tracks.push({
     id: [slug, disc, tracks.length].join(':'), disc,
     number: t.track_number ? Number(t.track_number) : null, title: t.title,
-    artists: list(t.curated_artists || t.artists), performers: list(t.curated_performers),
+    artists: list(t.curated_artists || (t.curated_performers ? '' : t.artists)), performers: list(t.curated_performers),
     lyricists: list(t.curated_lyricists || t.lyricists),
     composers: list(t.curated_composers || t.composers),
     arrangers: list(t.curated_arrangers || t.arrangers),
-    ...(t.artists && !t.curated_artists && { artistsUncurated: true }),
+    ...(t.artists && !t.curated_artists && !t.curated_performers && { artistsUncurated: true }),
     ...(t.artists && { rawArtists: list(t.artists) }),
     ...(t.lyricists && { rawLyricists: list(t.lyricists) }),
     ...(t.composers && { rawComposers: list(t.composers) }),
