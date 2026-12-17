@@ -93,7 +93,7 @@ export function PeopleDirectoryView({
       if (!count(p, "artist")) continue
       if (useAgencyFilter) {
         if (agency !== "all" && !p.agencies?.includes(agency)) continue
-      } else if (!matchesBrandFilter(p.brands, brand)) {
+      } else if (!matchesBrandFilter(p.brands, brand, { strictOther: false })) {
         continue
       }
       counts.all++
@@ -110,7 +110,7 @@ export function PeopleDirectoryView({
         if (useAgencyFilter) {
           if (agency !== "all" && !p.agencies?.includes(agency)) return false
         } else {
-          if (!matchesBrandFilter(p.brands, brand)) return false
+          if (!matchesBrandFilter(p.brands, brand, { strictOther: false })) return false
         }
         if (role === "artist" && artistKind !== "all" && p.artistKind !== artistKind) return false
         if (!words.length) return true

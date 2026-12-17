@@ -56,9 +56,18 @@ export function isCrossBrandRelease(r: { brand: BrandKey; brands?: readonly Bran
   return r.brand === "cross_brand" || (r.brands?.length ?? 0) > 1
 }
 
-export function matchesBrandFilter(brands: readonly BrandKey[], filter: BrandFilterKey | BrandKey): boolean {
+export function matchesBrandFilter(
+  brands: readonly BrandKey[],
+  filter: BrandFilterKey | BrandKey,
+  options?: { strictOther?: boolean },
+): boolean {
   if (filter === "all") return true
-  if (filter === "other") return brands.some(b => OTHER_BRANDS.includes(b))
+  if (filter === "other") {
+    const strict = options?.strictOther ?? true
+    return strict
+      ? brands.length > 0 && brands.every(b => OTHER_BRANDS.includes(b))
+      : brands.some(b => OTHER_BRANDS.includes(b))
+  }
   return brands.includes(filter)
 }
 
