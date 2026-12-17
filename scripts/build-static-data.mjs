@@ -232,6 +232,15 @@ function load(name, keys, beforeOverrides) {
 }
 
 const list = cell => cell ? cell.split(' | ') : []
+const releaseBrandsMap = new Map()
+if (existsSync(join('data', 'release_brands.csv'))) {
+  for (const row of readCsv('release_brands.csv')) {
+    const slug = row.release_slug.trim()
+    const blist = list(row.brands).map(s => s.trim()).filter(Boolean)
+    if (slug && blist.length) releaseBrandsMap.set(slug, blist)
+  }
+}
+
 const generatedAt = new Date().toISOString()
 const catalog = new Map()
 const albumArtists = new Map()
@@ -240,8 +249,9 @@ const releases = []
 for (const r of load('releases', ['slug'])) {
   const { slug, brand, label, source, url, title, series } = r
   if (catalog.has(slug) || !brands.includes(brand)) throw Error('Invalid release ' + slug)
+  const releaseBrands = releaseBrandsMap.get(slug) ?? [brand]
   const release = {
-    slug, canonicalKey: r.canonical_key, brand, brandLabel: labels[brand], label, source,
+    slug, canonicalKey: r.canonical_key, brand, brands: releaseBrands, brandLabel: labels[brand], label, source,
     url, title, series, mediaType: r.media_type, catalogNumbers: list(r.catalog_numbers),
     releaseDate: r.release_date, coverImageUrl: r.cover_image_url, artists: list(r.curated_artists || r.artists),
     rawArtists: list(r.artists), performers: list(r.curated_performers),
@@ -759,7 +769,7 @@ function writeSongs() {
       || compare(a.tracks[0]?.releaseDate || '9999', b.tracks[0]?.releaseDate || '9999')
       || compare(a.label, b.label))
 
-    const songBrands = BRAND_ORDER.filter(b => entries.some(e => e.release.brand === b))
+    const songBrands = BRAND_ORDER.filter(b => entries.some(e => (e.release.brands ?? [e.release.brand]).includes(b)))
     for (const b of songBrands) songBrandCounts[b] = (songBrandCounts[b] || 0) + 1
 
     const dates = entries.map(e => e.release.releaseDate).filter(Boolean).sort()
@@ -925,7 +935,7 @@ function writePeople() {
         const ag = EXPLICIT_UNIT_AGENCY[name]
         return { primaryAgency: ag, agencies: [ag] }
       }
-      if (/^音無小鳥\b/.test(name)) return { primaryAgency: '765pro', agencies: ['765pro'] }
+      if (/^音無小鳥(?:\s|$)/.test(name)) return { primaryAgency: '765pro', agencies: ['765pro'] }
       const members = roster.fixed_units?.[name]
       if (Array.isArray(members) && members.length) {
         const resolved = members.map(m => charAgencies.get(m)).filter(Boolean)
@@ -973,7 +983,9 @@ function writePeople() {
       if (count || albums) roleCounts[role]++
     }
     const artistKind = (roles.artist || releaseOnlyRoles.artist) ? classifyArtistKind(name, characters) : undefined
-    const personBrands = BRAND_ORDER.filter(b => all.some(c => c.brand === b))
+    const personBrands = BRAND_ORDER.filter(b =>
+      all.some(c => (catalog.get(c.releaseSlug)?.brands ?? [c.brand]).includes(b)),
+    )
     const agencyInfo = resolveAgencies(name, artistKind, characters, personBrands)
     const songCount = uniqueSongs(main)
     const index = createHash('sha256').update(name).digest()[0] % 32

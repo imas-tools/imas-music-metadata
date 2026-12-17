@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react"
 import type { AgencyKey, BrandKey } from "../core/types"
 
-export type BrandThemeKey = BrandKey | "all"
+export type BrandThemeKey = BrandKey | "other" | "all"
 export type AgencyThemeKey = AgencyKey | "all"
 
 /** Map canonical agencies onto calibrated DESIGN.md §2.3 palettes (961PRO uses Stage Ink). */
@@ -33,20 +33,20 @@ export interface BrandPalette {
   deco: string
 }
 
-/** 6-color brand prism bar matching DESIGN.md §2.2 */
+/** 6-color brand prism bar aligned with idolmaster-official.jp (DESIGN.md §2.2) */
 export const BRAND_PRISM_COLORS = [
-  "#e12650",
-  "#1870cf",
-  "#f2b705",
-  "#098354",
-  "#2ebceb",
-  "#d24e06",
+  "#f34f6d",
+  "#2681c8",
+  "#ffc30b",
+  "#0fbe94",
+  "#8dbbff",
+  "#f39800",
 ] as const
 
 /**
- * Calibrated light-only brand color tokens matching DESIGN.md §2.3.
- * High-luminance brands (million_live, shiny_colors) pair with deep ink onSolid
- * to guarantee WCAG contrast without white-on-yellow/cyan glare.
+ * Light-only brand color tokens aligned with idolmaster-official.jp (DESIGN.md §2.3).
+ * High-luminance brands (million_live, sidem, shiny_colors, gakuen) pair with deep ink onSolid
+ * to guarantee WCAG contrast without white-on-bright glare.
  */
 export const BRAND_PALETTES: Record<BrandThemeKey, BrandPalette> = {
   all: {
@@ -63,74 +63,86 @@ export const BRAND_PALETTES: Record<BrandThemeKey, BrandPalette> = {
   },
   "765pro": {
     key: "765pro",
-    name: "Stage Rose Red",
+    name: "765 Coral Red",
     jpSubtitle: "765PRO ALLSTARS",
-    solid: "#e12650",
+    solid: "#f34f6d",
     onSolid: "#ffffff",
-    tint: "#fff0f3",
-    onTint: "#9b1234",
-    canvas: "#fdf6f8",
-    border: "#fbc4d1",
-    deco: "rgba(255, 255, 255, 0.12)",
+    tint: "#fff1f4",
+    onTint: "#a31937",
+    canvas: "#fef7f8",
+    border: "#fbc4cf",
+    deco: "rgba(255, 255, 255, 0.14)",
   },
   cinderella_girls: {
     key: "cinderella_girls",
-    name: "Starlight Azure",
+    name: "Cinderella Azure",
     jpSubtitle: "CINDERELLA GIRLS",
-    solid: "#1870cf",
+    solid: "#2681c8",
     onSolid: "#ffffff",
-    tint: "#edf6ff",
-    onTint: "#124e96",
-    canvas: "#f4f9ff",
-    border: "#bddcff",
+    tint: "#eef6fc",
+    onTint: "#145285",
+    canvas: "#f5f9fd",
+    border: "#b8daf5",
     deco: "rgba(255, 255, 255, 0.12)",
   },
   million_live: {
     key: "million_live",
-    name: "Theater Gold",
+    name: "Million Gold",
     jpSubtitle: "MILLION LIVE!",
-    solid: "#f2b705",
+    solid: "#ffc30b",
     onSolid: "#1c1917",
-    tint: "#fef9e3",
-    onTint: "#785100",
+    tint: "#fff9e2",
+    onTint: "#7a5300",
     canvas: "#fefcf3",
-    border: "#f3db84",
+    border: "#f5dc7b",
     deco: "rgba(28, 25, 23, 0.06)",
   },
   sidem: {
     key: "sidem",
-    name: "315 Emerald",
+    name: "315 Mint Emerald",
     jpSubtitle: "IDOLM@STER SideM",
-    solid: "#098354",
-    onSolid: "#ffffff",
-    tint: "#ebfaf3",
-    onTint: "#075e3b",
-    canvas: "#f4fbf7",
-    border: "#a9e4ca",
-    deco: "rgba(255, 255, 255, 0.12)",
+    solid: "#0fbe94",
+    onSolid: "#043326",
+    tint: "#e8faf5",
+    onTint: "#065f48",
+    canvas: "#f4fbf9",
+    border: "#9ce5d1",
+    deco: "rgba(4, 51, 38, 0.07)",
   },
   shiny_colors: {
     key: "shiny_colors",
-    name: "283 Prism Sky",
+    name: "283 Sky Blue",
     jpSubtitle: "SHINY COLORS",
-    solid: "#2ebceb",
-    onSolid: "#082f49",
-    tint: "#ecfbff",
-    onTint: "#0b5373",
-    canvas: "#f4fcff",
-    border: "#ade4fa",
-    deco: "rgba(8, 47, 73, 0.07)",
+    solid: "#8dbbff",
+    onSolid: "#0b254a",
+    tint: "#eff5ff",
+    onTint: "#1e4682",
+    canvas: "#f6f9ff",
+    border: "#c2d9ff",
+    deco: "rgba(11, 37, 74, 0.07)",
   },
   gakuen: {
     key: "gakuen",
-    name: "Hatsuboshi Vermilion",
+    name: "Hatsuboshi Amber",
     jpSubtitle: "学園アイドルマスター",
-    solid: "#d24e06",
+    solid: "#f39800",
+    onSolid: "#241300",
+    tint: "#fff6e5",
+    onTint: "#8c5200",
+    canvas: "#fffaf2",
+    border: "#fbd48c",
+    deco: "rgba(36, 19, 0, 0.06)",
+  },
+  other: {
+    key: "other",
+    name: "Portal Slate",
+    jpSubtitle: "OTHER / vα-liv / DS",
+    solid: "#656a75",
     onSolid: "#ffffff",
-    tint: "#fff3eb",
-    onTint: "#9a3408",
-    canvas: "#fff9f5",
-    border: "#fbc8a8",
+    tint: "#f0f1f4",
+    onTint: "#3d424d",
+    canvas: "#f6f7f9",
+    border: "#d4d7de",
     deco: "rgba(255, 255, 255, 0.12)",
   },
   va_liv: {
@@ -159,14 +171,14 @@ export const BRAND_PALETTES: Record<BrandThemeKey, BrandPalette> = {
   },
   cross_brand: {
     key: "cross_brand",
-    name: "Anniversary Plum",
+    name: "Portal Slate",
     jpSubtitle: "CROSS BRAND",
-    solid: "#7c3aed",
+    solid: "#656a75",
     onSolid: "#ffffff",
-    tint: "#f4f0ff",
-    onTint: "#4c1d95",
-    canvas: "#f9f7ff",
-    border: "#d3c1fe",
+    tint: "#f0f1f4",
+    onTint: "#3d424d",
+    canvas: "#f6f7f9",
+    border: "#d4d7de",
     deco: "rgba(255, 255, 255, 0.12)",
   },
 }

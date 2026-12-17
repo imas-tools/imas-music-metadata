@@ -108,6 +108,19 @@ def validate(root):
                 raise ValueError(f"character_agencies.csv: invalid other_agencies {row['other_agencies']!r} for {ch}")
             seen_chars.add(ch)
 
+    release_brands_path = root / "release_brands.csv"
+    if release_brands_path.exists():
+        valid_real_brands = set(BRANDS) - {"cross_brand"}
+        seen_rb = set()
+        for row in read_csv(release_brands_path, ["release_slug", "brands"]):
+            slug = row["release_slug"].strip()
+            blist = [b.strip() for b in row["brands"].split(" | ") if b.strip()]
+            if not slug or slug not in releases or slug in seen_rb:
+                raise ValueError(f"release_brands.csv: unknown or duplicate release_slug {slug!r}")
+            if not blist or len(set(blist)) != len(blist) or any(b not in valid_real_brands for b in blist):
+                raise ValueError(f"release_brands.csv: invalid brands {row['brands']!r} for {slug}")
+            seen_rb.add(slug)
+
     folder = root / "overrides"
     for path in folder.glob("*.csv"):
         if path.name not in ("releases_overrides.csv", "tracks_overrides.csv", "song_groups.csv"):

@@ -2,7 +2,22 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { LayoutGrid, List } from "lucide-react"
-import { BRAND_META, BRAND_ORDER, compareReleasesByCatalog, normText, type BrandKey, type MediaType, type OfficialReleaseSummary, type SeriesOrderMap } from "../core"
+import {
+  BRAND_FILTER_ORDER,
+  BRAND_META,
+  BRAND_ORDER,
+  compareReleasesByCatalog,
+  isCrossBrandRelease,
+  matchesBrandFilter,
+  normText,
+  parseBrandFilter,
+  releaseBrands,
+  type BrandFilterKey,
+  type BrandKey,
+  type MediaType,
+  type OfficialReleaseSummary,
+  type SeriesOrderMap,
+} from "../core"
 import type { CoverUrlResolver, DiscographyViewExtensions, NavigationAdapter } from "./types"
 import { BrandBadge, formatJpDate } from "./BrandBadge"
 import { CoverImage } from "./CoverImage"
@@ -28,19 +43,21 @@ const mediaOptions: ReadonlyArray<{ value: MediaType | "all"; label: string }> =
 ]
 
 export interface DiscographyQuery {
-  brand: BrandKey | "all"
+  brand: BrandFilterKey | BrandKey
   q: string
   mediaType: MediaType | "all"
   includeVideo: boolean
+  crossOnly?: boolean
   view: "shelf" | "list"
 }
 
 export function readDiscographyQuery({ getSearchParam: get }: NavigationAdapter): DiscographyQuery {
   return {
-    brand: BRAND_ORDER.find(key => key === get?.("brand")) ?? "all",
+    brand: parseBrandFilter(get?.("brand")),
     q: get?.("q") ?? "",
     mediaType: media.find(type => type === get?.("mediaType")) ?? "all",
     includeVideo: get?.("video") === "1",
+    crossOnly: get?.("cross") === "1",
     view: get?.("view") === "list" ? "list" : "shelf",
   }
 }
@@ -66,7 +83,7 @@ function video(type: string) {
 
 function groupReleases<R extends OfficialReleaseSummary>(
   rows: R[],
-  activeBrand: BrandKey | "all",
+  activeBrand: BrandFilterKey | BrandKey,
   seriesOrder?: SeriesOrderMap,
 ) {
   const groups = new Map(media.map(type => [type, new Map<string, R[]>()]))
@@ -87,7 +104,7 @@ function groupReleases<R extends OfficialReleaseSummary>(
   for (const [type, section] of groups) {
     const entries = Array.from(section.entries())
     if (entries.length > 1) {
-      if (activeBrand !== "all") {
+      if (activeBrand !== "all" && activeBrand !== "other") {
         const list = seriesOrder[activeBrand]?.[type]
         if (list?.length) {
           const rank = new Map(list.map((name, i) => [name, i]))
@@ -147,7 +164,7 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
 }: DiscographyViewProps<R>) {
   const [local, setLocal] = useState(() => readDiscographyQuery(navigation))
   const filters = query ?? local
-  const { brand, q, mediaType, includeVideo, view } = filters
+  const { brand, q, mediaType, includeVideo, crossOnly = false, view } = filters
   const [hover, setHover] = useState<R>()
 
   useEffect(() => {
@@ -165,12 +182,26 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
       q: next.q || null,
       mediaType: next.mediaType === "all" ? null : next.mediaType,
       video: next.includeVideo ? "1" : null,
+      cross: next.crossOnly ? "1" : null,
       view: next.view === "list" ? "list" : null,
     })
     onQueryChange?.(next)
   }
 
   const remote = !!onQueryChange
+  const filterCounts = useMemo(() => {
+    if (remote) return null
+    const counts: Partial<Record<(typeof BRAND_FILTER_ORDER)[number], number>> = {}
+    for (const key of BRAND_FILTER_ORDER) counts[key] = 0
+    for (const r of releases) {
+      const rb = releaseBrands(r)
+      for (const key of BRAND_FILTER_ORDER) {
+        if (matchesBrandFilter(rb, key)) counts[key] = (counts[key] ?? 0) + 1
+      }
+    }
+    return counts
+  }, [remote, releases])
+
   const index = useMemo(
     () =>
       remote
@@ -188,26 +219,27 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
     const words = q.trim().split(/\s+/).map(normText)
     return releases.filter(
       (r, i) =>
-        (brand === "all" || brand === r.brand) &&
+        matchesBrandFilter(releaseBrands(r), brand) &&
+        (!crossOnly || isCrossBrandRelease(r)) &&
         (mediaType === "all" || mediaType === r.mediaType) &&
         (includeVideo || !video(r.mediaType)) &&
         words.every(word => index[i].includes(word)),
     )
-  }, [remote, releases, brand, mediaType, includeVideo, q, index])
+  }, [remote, releases, brand, crossOnly, mediaType, includeVideo, q, index])
 
   const [visibleCount, setVisibleCount] = useState(80)
   const sentinel = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     setVisibleCount(80)
-  }, [brand, mediaType, includeVideo, q, view])
+  }, [brand, crossOnly, mediaType, includeVideo, q, view])
 
   const current = hover && rows.includes(hover) ? hover : rows[0]
   const grouped = useMemo(() => (view === "shelf" ? groupReleases(rows, brand, seriesOrder) : null), [view, rows, brand, seriesOrder])
 
   const activePalette = getBrandPalette(brand)
   const hoverPalette = current ? getBrandPalette(current.brand) : activePalette
-  const hasFilters = brand !== "all" || q.trim() !== "" || mediaType !== "all" || includeVideo
+  const hasFilters = brand !== "all" || crossOnly || q.trim() !== "" || mediaType !== "all" || includeVideo
 
   // Keep the large jacket grid stable while the pointer moves across it,
   // and compute exact renderedCount so shelf pagination never disagrees with visible items.
@@ -256,7 +288,9 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
                       {r.title}
                     </a>
                     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#7a86a1]">
-                      <BrandBadge brand={r.brand} label={r.brandLabel} variant="inline" />
+                      {releaseBrands(r).map(b => (
+                        <BrandBadge key={b} brand={b} label={BRAND_META[b].shortLabel} variant="inline" />
+                      ))}
                       <span aria-hidden="true">·</span>
                       <span className="font-mono-data font-bold text-[#55607a]">{r.mediaType}</span>
                       {r.releaseDate && (
@@ -315,10 +349,10 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
           </div>
 
           {visibleGroups.map(([series, items]) => {
-            const uniqueBrands = BRAND_ORDER.filter(b => items.some(r => r.brand === b))
+            const uniqueBrands = BRAND_ORDER.filter(b => items.some(r => releaseBrands(r).includes(b)))
             const singleBrand = brand !== "all" ? brand : uniqueBrands.length === 1 ? uniqueBrands[0] : "all"
             const seriesBadge =
-              brand === "all" && uniqueBrands.length > 0 ? (
+              (brand === "all" || brand === "other" || uniqueBrands.length > 1) && uniqueBrands.length > 0 ? (
                 <div className="flex shrink-0 flex-wrap items-center gap-1">
                   {uniqueBrands.map(b => (
                     <BrandBadge key={b} brand={b} label={BRAND_META[b].shortLabel} variant="solid" />
@@ -386,13 +420,19 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
     <div aria-busy={loading} data-brand={brand} style={brandCssVars(brand)} className="space-y-3 sm:space-y-3.5">
       {ext.renderHeaderBanner?.()}
 
-      {/* 01 Sleek single-row solid brand color-block spectrum directly on canvas */}
+      {/* 01 Sleek single-row 6+Other solid brand color-block spectrum aligned with idolmaster-official.jp */}
       <BrandTileDeck
-        brands={BRAND_ORDER}
+        brands={BRAND_FILTER_ORDER}
         value={brand}
         onChange={next => update({ brand: next })}
         totalCount={remote ? total : releases.length}
-        renderCount={key => ext.renderBrandStats?.(key)}
+        renderCount={key =>
+          filterCounts
+            ? filterCounts[key]
+            : key === "other"
+              ? undefined
+              : ext.renderBrandStats?.(key)
+        }
       />
 
       {/* 02 Compact single-layer brand search banner directly on canvas */}
@@ -423,6 +463,15 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
           >
             含影像
           </FilterSwitchPill>
+          {!remote && (
+            <FilterSwitchPill
+              brand={brand}
+              checked={crossOnly}
+              onChange={checked => update({ crossOnly: checked })}
+            >
+              仅看跨企划
+            </FilterSwitchPill>
+          )}
           {ext.renderFilterExtras?.()}
         </div>
 
@@ -466,7 +515,9 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
             </strong>
             <span className="font-mono-data hidden min-w-0 flex-1 truncate text-[11.5px] opacity-85 lg:inline">
               {[
-                current.brandLabel,
+                releaseBrands(current)
+                  .map(b => BRAND_META[b].shortLabel)
+                  .join(" / "),
                 formatJpDate(current.releaseDate),
                 ...current.catalogNumbers,
                 ...current.artists.slice(0, 3),
@@ -489,7 +540,7 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
               <ActionButton
                 variant="primary"
                 brand={brand}
-                onClick={() => update({ brand: "all", q: "", mediaType: "all", includeVideo: false })}
+                onClick={() => update({ brand: "all", crossOnly: false, q: "", mediaType: "all", includeVideo: false })}
               >
                 重置全部筛选
               </ActionButton>

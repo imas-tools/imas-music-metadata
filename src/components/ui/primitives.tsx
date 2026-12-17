@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react"
 import { Check, ChevronDown, Search } from "lucide-react"
-import { AGENCY_META, BRAND_META, type AgencyKey, type BrandKey } from "../../core"
+import { AGENCY_META, BRAND_FILTER_META, BRAND_META, type AgencyKey, type BrandKey } from "../../core"
 import {
   agencyBrandTheme,
   BRAND_PRISM_COLORS,
@@ -37,33 +37,34 @@ export function BrandPrismBar({ className = "h-[5px]" }: { className?: string })
  * Wide desktop: sleek single-row 10-column spectrum (lg:grid-cols-10) so album covers sit high above the fold.
  * Tablet: 5×2 symmetrical grid. Mobile: horizontal scroll strip.
  */
-export function BrandTileDeck({
+export function BrandTileDeck<K extends BrandKey | "other" = BrandKey | "other">({
   brands,
   value,
   onChange,
   totalCount,
   renderCount,
 }: {
-  brands: BrandKey[]
+  brands: K[]
   value: BrandThemeKey
-  onChange: (brand: BrandThemeKey) => void
+  onChange: (brand: K | "all") => void
   totalCount?: ReactNode
-  renderCount?: (brand: BrandKey) => ReactNode
+  renderCount?: (brand: K) => ReactNode
 }) {
-  const items: Array<{ key: BrandThemeKey; label: string; count?: ReactNode }> = [
+  const items: Array<{ key: K | "all"; label: string; count?: ReactNode }> = [
     { key: "all", label: "全部", count: totalCount },
     ...brands.map(key => ({
       key,
-      label: BRAND_META[key].shortLabel,
+      label: key === "other" ? BRAND_FILTER_META.other.shortLabel : BRAND_META[key as BrandKey].shortLabel,
       count: renderCount?.(key),
     })),
   ]
+  const gridCols = items.length === 8 ? "sm:grid-cols-4 lg:grid-cols-8" : "sm:grid-cols-5 lg:grid-cols-10"
 
   return (
     <div
       role="group"
       aria-label="企划筛选"
-      className="-mx-3 flex flex-nowrap gap-2 overflow-x-auto px-3 py-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 lg:grid-cols-10 [&::-webkit-scrollbar]:hidden"
+      className={`-mx-3 flex flex-nowrap gap-2 overflow-x-auto px-3 py-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden ${gridCols}`}
     >
       {items.map(item => {
         const p = getBrandPalette(item.key)
@@ -104,7 +105,7 @@ export function BrandTileDeck({
  * Compact brand pill bar for Songs / People / Detail filters (DESIGN.md §5.1).
  * Replaces generic native <select> brand dropdowns with real calibrated brand colors.
  */
-export function BrandPillBar({
+export function BrandPillBar<K extends BrandKey | "other" = BrandKey | "other">({
   brands,
   value,
   onChange,
@@ -112,18 +113,18 @@ export function BrandPillBar({
   counts,
   allLabel = "全部",
 }: {
-  brands: BrandKey[]
+  brands: K[]
   value: BrandThemeKey
-  onChange: (brand: BrandThemeKey) => void
+  onChange: (brand: K | "all") => void
   totalCount?: number
-  counts?: Partial<Record<BrandKey, number>>
+  counts?: Partial<Record<K, number>>
   allLabel?: string
 }) {
-  const items: Array<{ key: BrandThemeKey; label: string; count?: number }> = [
+  const items: Array<{ key: K | "all"; label: string; count?: number }> = [
     { key: "all", label: allLabel, count: totalCount },
     ...brands.map(key => ({
       key,
-      label: BRAND_META[key].shortLabel,
+      label: key === "other" ? BRAND_FILTER_META.other.shortLabel : BRAND_META[key as BrandKey].shortLabel,
       count: counts?.[key],
     })),
   ]

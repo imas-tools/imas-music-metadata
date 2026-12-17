@@ -1,7 +1,17 @@
 'use client'
 
 import { useEffect, useMemo, useState } from "react"
-import { AGENCY_ORDER, BRAND_META, BRAND_ORDER, normText, type PeopleIndexData, type PersonSummary } from "../core"
+import {
+  AGENCY_ORDER,
+  BRAND_FILTER_ORDER,
+  BRAND_META,
+  matchesBrandFilter,
+  normText,
+  parseBrandFilter,
+  type BrandFilterKey,
+  type PeopleIndexData,
+  type PersonSummary,
+} from "../core"
 import { AgencyBadge, BrandBadge } from "./BrandBadge"
 import { IdolAvatar, resolvePersonAvatar } from "./IdolAvatar"
 import {
@@ -13,7 +23,6 @@ import {
   RoleTabs,
   type AgencyFilter,
   type ArtistKindFilter,
-  type BrandFilter,
   type RoleFilter,
 } from "./PeopleControls"
 import { agencyBrandTheme, brandCssVars, getBrandPalette, type BrandThemeKey } from "./brand-theme"
@@ -58,7 +67,7 @@ export function PeopleDirectoryView({
     artistKinds.find(k => k === get?.("kind")) ?? "all",
   )
   const [agency, setAgency] = useState<AgencyFilter>(() => AGENCY_ORDER.find(a => a === get?.("agency")) ?? "all")
-  const [brand, setBrand] = useState<BrandFilter>(() => BRAND_ORDER.find(b => b === get?.("brand")) ?? "all")
+  const [brand, setBrand] = useState<BrandFilterKey>(() => parseBrandFilter(get?.("brand")))
   const [q, setQ] = useState(() => get?.("q") ?? "")
   const [limit, setLimit] = useState(120)
 
@@ -84,7 +93,7 @@ export function PeopleDirectoryView({
       if (!count(p, "artist")) continue
       if (useAgencyFilter) {
         if (agency !== "all" && !p.agencies?.includes(agency)) continue
-      } else if (brand !== "all" && !p.brands.includes(brand)) {
+      } else if (!matchesBrandFilter(p.brands, brand)) {
         continue
       }
       counts.all++
@@ -101,7 +110,7 @@ export function PeopleDirectoryView({
         if (useAgencyFilter) {
           if (agency !== "all" && !p.agencies?.includes(agency)) return false
         } else {
-          if (brand !== "all" && !p.brands.includes(brand)) return false
+          if (!matchesBrandFilter(p.brands, brand)) return false
         }
         if (role === "artist" && artistKind !== "all" && p.artistKind !== artistKind) return false
         if (!words.length) return true
@@ -192,7 +201,7 @@ export function PeopleDirectoryView({
           />
         ) : (
           <BrandPillBar
-            brands={BRAND_ORDER}
+            brands={BRAND_FILTER_ORDER}
             value={brand}
             allLabel="全部企划"
             onChange={b => {

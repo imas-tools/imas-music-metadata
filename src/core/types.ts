@@ -9,6 +9,16 @@ export type BrandKey =
   | "va_liv"
   | "cross_brand"
 
+export type CoreBrandKey =
+  | "765pro"
+  | "cinderella_girls"
+  | "million_live"
+  | "sidem"
+  | "shiny_colors"
+  | "gakuen"
+
+export type BrandFilterKey = "all" | CoreBrandKey | "other"
+
 export type AgencyKey =
   | "765pro"
   | "346pro"
@@ -58,6 +68,7 @@ export interface OfficialReleaseSummary {
   slug: string
   canonicalKey: string
   brand: BrandKey
+  brands?: BrandKey[]
   brandLabel: string
   label: string
   source: string

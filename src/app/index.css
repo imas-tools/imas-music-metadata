@@ -56,57 +56,66 @@
   --brand-deco: rgba(255, 255, 255, 0.1);
 }
 [data-brand="765pro"] {
-  --brand-solid: #e12650;
+  --brand-solid: #f34f6d;
   --brand-on-solid: #ffffff;
-  --brand-tint: #fff0f3;
-  --brand-on-tint: #9b1234;
-  --brand-canvas: #fdf6f8;
-  --brand-border: #fbc4d1;
-  --brand-deco: rgba(255, 255, 255, 0.12);
+  --brand-tint: #fff1f4;
+  --brand-on-tint: #a31937;
+  --brand-canvas: #fef7f8;
+  --brand-border: #fbc4cf;
+  --brand-deco: rgba(255, 255, 255, 0.14);
 }
 [data-brand="cinderella_girls"] {
-  --brand-solid: #1870cf;
+  --brand-solid: #2681c8;
   --brand-on-solid: #ffffff;
-  --brand-tint: #edf6ff;
-  --brand-on-tint: #124e96;
-  --brand-canvas: #f4f9ff;
-  --brand-border: #bddcff;
+  --brand-tint: #eef6fc;
+  --brand-on-tint: #145285;
+  --brand-canvas: #f5f9fd;
+  --brand-border: #b8daf5;
   --brand-deco: rgba(255, 255, 255, 0.12);
 }
 [data-brand="million_live"] {
-  --brand-solid: #f2b705;
+  --brand-solid: #ffc30b;
   --brand-on-solid: #1c1917;
-  --brand-tint: #fef9e3;
-  --brand-on-tint: #785100;
+  --brand-tint: #fff9e2;
+  --brand-on-tint: #7a5300;
   --brand-canvas: #fefcf3;
-  --brand-border: #f3db84;
+  --brand-border: #f5dc7b;
   --brand-deco: rgba(28, 25, 23, 0.06);
 }
 [data-brand="sidem"] {
-  --brand-solid: #098354;
-  --brand-on-solid: #ffffff;
-  --brand-tint: #ebfaf3;
-  --brand-on-tint: #075e3b;
-  --brand-canvas: #f4fbf7;
-  --brand-border: #a9e4ca;
-  --brand-deco: rgba(255, 255, 255, 0.12);
+  --brand-solid: #0fbe94;
+  --brand-on-solid: #043326;
+  --brand-tint: #e8faf5;
+  --brand-on-tint: #065f48;
+  --brand-canvas: #f4fbf9;
+  --brand-border: #9ce5d1;
+  --brand-deco: rgba(4, 51, 38, 0.07);
 }
 [data-brand="shiny_colors"] {
-  --brand-solid: #2ebceb;
-  --brand-on-solid: #082f49;
-  --brand-tint: #ecfbff;
-  --brand-on-tint: #0b5373;
-  --brand-canvas: #f4fcff;
-  --brand-border: #ade4fa;
-  --brand-deco: rgba(8, 47, 73, 0.07);
+  --brand-solid: #8dbbff;
+  --brand-on-solid: #0b254a;
+  --brand-tint: #eff5ff;
+  --brand-on-tint: #1e4682;
+  --brand-canvas: #f6f9ff;
+  --brand-border: #c2d9ff;
+  --brand-deco: rgba(11, 37, 74, 0.07);
 }
 [data-brand="gakuen"] {
-  --brand-solid: #d24e06;
+  --brand-solid: #f39800;
+  --brand-on-solid: #241300;
+  --brand-tint: #fff6e5;
+  --brand-on-tint: #8c5200;
+  --brand-canvas: #fffaf2;
+  --brand-border: #fbd48c;
+  --brand-deco: rgba(36, 19, 0, 0.06);
+}
+[data-brand="other"] {
+  --brand-solid: #656a75;
   --brand-on-solid: #ffffff;
-  --brand-tint: #fff3eb;
-  --brand-on-tint: #9a3408;
-  --brand-canvas: #fff9f5;
-  --brand-border: #fbc8a8;
+  --brand-tint: #f0f1f4;
+  --brand-on-tint: #3d424d;
+  --brand-canvas: #f6f7f9;
+  --brand-border: #d4d7de;
   --brand-deco: rgba(255, 255, 255, 0.12);
 }
 [data-brand="va_liv"] {
@@ -128,12 +137,12 @@
   --brand-deco: rgba(255, 255, 255, 0.12);
 }
 [data-brand="cross_brand"] {
-  --brand-solid: #7c3aed;
+  --brand-solid: #656a75;
   --brand-on-solid: #ffffff;
-  --brand-tint: #f4f0ff;
-  --brand-on-tint: #4c1d95;
-  --brand-canvas: #f9f7ff;
-  --brand-border: #d3c1fe;
+  --brand-tint: #f0f1f4;
+  --brand-on-tint: #3d424d;
+  --brand-canvas: #f6f7f9;
+  --brand-border: #d4d7de;
   --brand-deco: rgba(255, 255, 255, 0.12);
 }
 

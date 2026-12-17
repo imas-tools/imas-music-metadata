@@ -69,21 +69,21 @@ function BrandMark({ size = 28 }: { size?: number }) {
       {/* Peeking vinyl disc */}
       <circle cx="21" cy="16" r="8.6" fill="#1b2130" stroke="rgba(255,255,255,0.22)" strokeWidth="0.9" />
       <circle cx="21" cy="16" r="6.3" stroke="rgba(255,255,255,0.16)" strokeWidth="0.7" />
-      <circle cx="21" cy="16" r="3.1" fill="#e12650" />
+      <circle cx="21" cy="16" r="3.1" fill="#f34f6d" />
       <circle cx="21" cy="16" r="1.05" fill="#f4f6fb" />
-      {/* Foreground album sleeve with calibrated 6-color brand spine */}
+      {/* Foreground album sleeve with official 6-color brand spine */}
       <g clipPath={`url(#${clipId})`}>
         <rect x="2.5" y="4.5" width="19" height="23" fill="#ffffff" />
-        <rect x="2.5" y="4.5" width="3.4" height="4.0" fill="#e12650" />
-        <rect x="2.5" y="8.3" width="3.4" height="4.0" fill="#1d7be0" />
-        <rect x="2.5" y="12.1" width="3.4" height="4.0" fill="#f2b705" />
-        <rect x="2.5" y="15.9" width="3.4" height="4.0" fill="#0b9660" />
-        <rect x="2.5" y="19.7" width="3.4" height="4.0" fill="#2ebceb" />
-        <rect x="2.5" y="23.5" width="3.4" height="4.2" fill="#ea5b0c" />
+        <rect x="2.5" y="4.5" width="3.4" height="4.0" fill="#f34f6d" />
+        <rect x="2.5" y="8.3" width="3.4" height="4.0" fill="#2681c8" />
+        <rect x="2.5" y="12.1" width="3.4" height="4.0" fill="#ffc30b" />
+        <rect x="2.5" y="15.9" width="3.4" height="4.0" fill="#0fbe94" />
+        <rect x="2.5" y="19.7" width="3.4" height="4.0" fill="#8dbbff" />
+        <rect x="2.5" y="23.5" width="3.4" height="4.2" fill="#f39800" />
         <rect x="5.9" y="4.5" width="0.5" height="23" fill="rgba(27,33,48,0.10)" />
         <circle cx="13.8" cy="13.0" r="4.3" fill="rgba(27,33,48,0.05)" />
         <path d="M11.8 11.0a2.8 2.8 0 0 1 4.1 3.9" stroke="#1b2130" strokeWidth="1.25" strokeLinecap="round" />
-        <circle cx="13.8" cy="13.0" r="1.35" fill="#e12650" />
+        <circle cx="13.8" cy="13.0" r="1.35" fill="#f34f6d" />
         <rect x="8.6" y="19.8" width="7.4" height="1.7" rx="0.85" fill="#1b2130" />
         <rect x="8.6" y="22.8" width="10.2" height="1.2" rx="0.6" fill="rgba(27,33,48,0.22)" />
       </g>

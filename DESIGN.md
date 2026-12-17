@@ -29,53 +29,61 @@ brandColors:
     canvas: '#f4f6fb'
     border: '#d7dfee'
   765pro:
-    name: Stage Rose Red
-    solid: '#e12650'
+    name: 765 Coral Red
+    solid: '#f34f6d'
     onSolid: '#ffffff'
-    tint: '#fff0f3'
-    onTint: '#9b1234'
-    canvas: '#fdf6f8'
-    border: '#fbc4d1'
+    tint: '#fff1f4'
+    onTint: '#a31937'
+    canvas: '#fef7f8'
+    border: '#fbc4cf'
   cinderella_girls:
-    name: Starlight Azure
-    solid: '#1870cf'
+    name: Cinderella Azure
+    solid: '#2681c8'
     onSolid: '#ffffff'
-    tint: '#edf6ff'
-    onTint: '#124e96'
-    canvas: '#f4f9ff'
-    border: '#bddcff'
+    tint: '#eef6fc'
+    onTint: '#145285'
+    canvas: '#f5f9fd'
+    border: '#b8daf5'
   million_live:
-    name: Theater Gold
-    solid: '#f2b705'
+    name: Million Gold
+    solid: '#ffc30b'
     onSolid: '#1c1917'
-    tint: '#fef9e3'
-    onTint: '#785100'
+    tint: '#fff9e2'
+    onTint: '#7a5300'
     canvas: '#fefcf3'
-    border: '#f3db84'
+    border: '#f5dc7b'
   sidem:
-    name: 315 Emerald
-    solid: '#098354'
-    onSolid: '#ffffff'
-    tint: '#ebfaf3'
-    onTint: '#075e3b'
-    canvas: '#f4fbf7'
-    border: '#a9e4ca'
+    name: 315 Mint Emerald
+    solid: '#0fbe94'
+    onSolid: '#043326'
+    tint: '#e8faf5'
+    onTint: '#065f48'
+    canvas: '#f4fbf9'
+    border: '#9ce5d1'
   shiny_colors:
-    name: 283 Prism Sky
-    solid: '#2ebceb'
-    onSolid: '#082f49'
-    tint: '#ecfbff'
-    onTint: '#0b5373'
-    canvas: '#f4fcff'
-    border: '#ade4fa'
+    name: 283 Sky Blue
+    solid: '#8dbbff'
+    onSolid: '#0b254a'
+    tint: '#eff5ff'
+    onTint: '#1e4682'
+    canvas: '#f6f9ff'
+    border: '#c2d9ff'
   gakuen:
-    name: Hatsuboshi Vermilion
-    solid: '#d24e06'
+    name: Hatsuboshi Amber
+    solid: '#f39800'
+    onSolid: '#241300'
+    tint: '#fff6e5'
+    onTint: '#8c5200'
+    canvas: '#fffaf2'
+    border: '#fbd48c'
+  other:
+    name: Portal Slate
+    solid: '#656a75'
     onSolid: '#ffffff'
-    tint: '#fff3eb'
-    onTint: '#9a3408'
-    canvas: '#fff9f5'
-    border: '#fbc8a8'
+    tint: '#f0f1f4'
+    onTint: '#3d424d'
+    canvas: '#f6f7f9'
+    border: '#d4d7de'
   va_liv:
     name: Signal Indigo
     solid: '#4f5bd5'
@@ -93,13 +101,13 @@ brandColors:
     canvas: '#fef6fa'
     border: '#f6bed9'
   cross_brand:
-    name: Anniversary Plum
-    solid: '#7c3aed'
+    name: Portal Slate
+    solid: '#656a75'
     onSolid: '#ffffff'
-    tint: '#f4f0ff'
-    onTint: '#4c1d95'
-    canvas: '#f9f7ff'
-    border: '#d3c1fe'
+    tint: '#f0f1f4'
+    onTint: '#3d424d'
+    canvas: '#f6f7f9'
+    border: '#d4d7de'
 typography:
   display-hero:
     fontFamily: '"Outfit", "Noto Sans SC", "Noto Sans JP", sans-serif'
@@ -189,29 +197,30 @@ spacing:
 
 ### 2.2 6 色企划棱镜顶条（Brand Prism Bar）
 
-用于顶部 5px 品牌识别条与 `BrandMark` 书脊，按官方企划顺序固定：
+用于顶部 5px 品牌识别条与 `BrandMark` 书脊，采用 `idolmaster-official.jp` 官网 6 大企划官方色顺序：
 
-`#E12650` (本家) → `#1870CF` (灰姑娘) → `#F2B705` (百万) → `#098354` (SideM) → `#2EBCEB` (闪耀色彩) → `#D24E06` (学园)
+`#F34F6D` (本家) → `#2681C8` (灰姑娘) → `#FFC30B` (百万) → `#0FBE94` (SideM) → `#8DBBFF` (闪耀色彩) → `#F39800` (学园)
 
-### 2.3 9 大企划品牌色矩阵（Brand Palette Tokens）
+### 2.3 企划品牌色矩阵（Brand Palette Tokens · 对齐官网色系）
 
 每个企划必须成组使用以下 **6 个语义角色**，**严禁拆开混用或自造色阶**：
 
 | BrandKey | 企划名 | 色彩命名 | `solid`（大色块/激活态） | `onSolid`（色块上文字） | `tint`（浅底胶囊） | `onTint`（浅底文字） | `canvas`（画布微洗底） | `border`（品牌描边） |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `all` | 全部企划 | Stage Ink | `#1B2130` | `#FFFFFF` | `#EEF2F9` | `#1B2130` | `#F4F6FB` | `#D7DFEE` |
-| `765pro` | 本家 | Stage Rose Red | `#E12650` | `#FFFFFF` | `#FFF0F3` | `#9B1234` | `#FDF6F8` | `#FBC4D1` |
-| `cinderella_girls` | 灰姑娘 | Starlight Azure | `#1870CF` | `#FFFFFF` | `#EDF6FF` | `#124E96` | `#F4F9FF` | `#BDDCFF` |
-| `million_live` | 百万 | Theater Gold | `#F2B705` | **`#1C1917`** | `#FEF9E3` | `#785100` | `#FEFCF3` | `#F3DB84` |
-| `sidem` | SideM | 315 Emerald | `#098354` | `#FFFFFF` | `#EBFAF3` | `#075E3B` | `#F4FBF7` | `#A9E4CA` |
-| `shiny_colors` | 闪耀色彩 | 283 Prism Sky | `#2EBCEB` | **`#082F49`** | `#ECFBFF` | `#0B5373` | `#F4FCFF` | `#ADE4FA` |
-| `gakuen` | 学园 | Hatsuboshi Vermilion | `#D24E06` | `#FFFFFF` | `#FFF3EB` | `#9A3408` | `#FFF9F5` | `#FBC8A8` |
+| `765pro` | 本家 | 765 Coral Red | `#F34F6D` | `#FFFFFF` | `#FFF1F4` | `#A31937` | `#FEF7F8` | `#FBC4CF` |
+| `cinderella_girls` | 灰姑娘 | Cinderella Azure | `#2681C8` | `#FFFFFF` | `#EEF6FC` | `#145285` | `#F5F9FD` | `#B8DAF5` |
+| `million_live` | 百万 | Million Gold | `#FFC30B` | **`#1C1917`** | `#FFF9E2` | `#7A5300` | `#FEFCF3` | `#F5DC7B` |
+| `sidem` | SideM | 315 Mint Emerald | `#0FBE94` | **`#043326`** | `#E8FAF5` | `#065F48` | `#F4FBF9` | `#9CE5D1` |
+| `shiny_colors` | 闪耀色彩 | 283 Sky Blue | `#8DBBFF` | **`#0B254A`** | `#EFF5FF` | `#1E4682` | `#F6F9FF` | `#C2D9FF` |
+| `gakuen` | 学园 | Hatsuboshi Amber | `#F39800` | **`#241300`** | `#FFF6E5` | `#8C5200` | `#FFFAF2` | `#FBD48C` |
+| `other` | 其他（その他） | Portal Slate | `#656A75` | `#FFFFFF` | `#F0F1F4` | `#3D424D` | `#F6F7F9` | `#D4D7DE` |
 | `va_liv` | vα-liv | Signal Indigo | `#4F5BD5` | `#FFFFFF` | `#EFF1FF` | `#2F3894` | `#F6F7FF` | `#C3C9FA` |
 | `dearly_stars` | DS | 876 Sakura Pink | `#C9367B` | `#FFFFFF` | `#FDF0F6` | `#8F1F55` | `#FEF6FA` | `#F6BED9` |
-| `cross_brand` | 跨企划 | Anniversary Plum | `#7C3AED` | `#FFFFFF` | `#F4F0FF` | `#4C1D95` | `#F9F7FF` | `#D3C1FE` |
+| `cross_brand` | 跨企划 | Portal Slate | `#656A75` | `#FFFFFF` | `#F0F1F4` | `#3D424D` | `#F6F7F9` | `#D4D7DE` |
 
 > [!IMPORTANT]
-> **对比度铁律**：`million_live` (`#F2B705`) 与 `shiny_colors` (`#2EBCEB`) 属于高明度品牌色，其大色块表面**必须绑定 `--brand-on-solid`**（深炭 `#1C1917` 与深海青 `#082F49`），**绝对禁止写死 `text-white`**。
+> **对比度铁律**：`million_live` (`#FFC30B`)、`sidem` (`#0FBE94`)、`shiny_colors` (`#8DBBFF`) 与 `gakuen` (`#F39800`) 属于高明度官网品牌色，其大色块表面**必须绑定 `--brand-on-solid`**（深炭 `#1C1917`、深翠墨 `#043326`、深海蓝 `#0B254A`、深焙棕 `#241300`），**绝对禁止写死 `text-white`**。
 
 ### 2.4 功能与外部平台色
 
@@ -264,7 +273,7 @@ spacing:
 ## 5. 基础组件样式与交互状态（Component Stylings）
 
 ### 5.1 企划色块瓷砖（`BrandTileDeck` / 企划矩阵）
-- **形态**：`rounded-[14px]` 实色大色块按钮，宽屏桌面端采用 **单行 10 列企划色带（`lg:grid-cols-10`、`min-h-[50px]`）**，平板端 **5×2 网格（`sm:grid-cols-5`）**，移动端横向平滑滚动（单块最小宽度 `88px`）；去除冗余固定前缀，仅展示粗体企划简称与等宽发行总数，为首屏专辑封面留出充裕呼吸空间。
+- **形态**：`rounded-[14px]` 实色大色块按钮，参考 `idolmaster-official.jp` 采用 **「全部 + 6 大企划 + 其他」共 8 格结构**——宽屏桌面端单行 8 列（`lg:grid-cols-8`、`min-h-[50px]`），平板端 **4×2 对称网格（`sm:grid-cols-4`）**，移动端横向平滑滚动（单块最小宽度 `88px`）；跨企划发行物通过多企划标签与「仅看跨企划」开关筛选。
 - **色彩**：始终填充对应企划的 `--brand-solid`，文字使用 `--brand-on-solid`。
 - **内容**：粗体企划简称（`本家` / `灰姑娘` / `百万` 等）与等宽发行总数。
 - **状态**：
@@ -343,7 +352,7 @@ spacing:
 
 1. **禁止卡片嵌套（套娃）**：严禁出现「外层浅色圆角框 → 内层白色圆角卡 → 更内层圆角小卡」的多层套壳结构；最大容器层级严格为 1。
 2. **禁止硬编码未声明色值**：禁止在组件中随意编写 `bg-sky-500`、`text-sky-700`、`bg-slate-900` 或任意未写入本文件与 CSS Token 的 Hex 值。
-3. **禁止高明度品牌色上使用白色文字**：`million_live` (`#F2B705`) 与 `shiny_colors` (`#2EBCEB`) 的实色色块上绝对禁止 `text-white`，必须使用 `--brand-on-solid`。
+3. **禁止高明度品牌色上使用白色文字**：`million_live` (`#FFC30B`)、`sidem` (`#0FBE94`)、`shiny_colors` (`#8DBBFF`) 与 `gakuen` (`#F39800`) 的实色色块上绝对禁止 `text-white`，必须使用 `--brand-on-solid`。
 4. **禁止残留暗色模式分支**：不再编写 `dark:*` 类名或 `prefers-color-scheme: dark` 覆盖，保持浅色系统纯净一致。
 5. **禁止纯黑与 AI 霓虹风**：禁用 `#000000`，禁用紫蓝霓虹发光阴影，禁用大字渐变填充，禁用毛玻璃乱叠。
 6. **禁止通用默认字体与装饰表情符号**：禁用 `Inter`、`Times New Roman`、`Georgia`；界面文案与按钮中禁用 Emoji 图标（统一使用 `lucide-react` 图标与 `BrandMark` SVG）。

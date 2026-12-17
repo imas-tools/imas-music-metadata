@@ -19,7 +19,7 @@
    - 禁止在组件中新增 `bg-sky-*`、`text-sky-*`、`border-sky-*`、`bg-slate-900` 或任何未写入 `DESIGN.md` 与 `brand-theme.ts` 的色值。
    - 所有企划色必须通过 `getBrandPalette(brand)` 或 CSS 变量 `--brand-solid / --brand-on-solid / --brand-tint / --brand-on-tint / --brand-canvas / --brand-border` 消费。
 3. **高明度品牌色对比度铁律**：
-   - `million_live` (`#f2b705`) 与 `shiny_colors` (`#2ebceb`) 的实色色块上**严禁写死白色文字 (`text-white`)**，必须成对使用 `palette.onSolid` / `var(--brand-on-solid)`。
+   - `million_live` (`#ffc30b`)、`sidem` (`#0fbe94`)、`shiny_colors` (`#8dbbff`) 与 `gakuen` (`#f39800`) 的实色色块上**严禁写死白色文字 (`text-white`)**，必须成对使用 `palette.onSolid` / `var(--brand-on-solid)`。
 4. **浅色模式专用**：
    - 本项目定位浅色模式（Light-Only），禁止新增 `dark:*` 类名或 `@media (prefers-color-scheme: dark)` 覆盖分支。
    - （注：`AlbumShareSheet` 仅允许用户切换**导出海报图片**的深/浅风格，网页本身保持浅色。）

@@ -2,7 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { ChevronRight } from "lucide-react"
-import { BRAND_META, BRAND_ORDER, normText, type BrandKey, type SongsIndexData, type SongSummary } from "../core"
+import {
+  BRAND_FILTER_ORDER,
+  BRAND_META,
+  matchesBrandFilter,
+  normText,
+  parseBrandFilter,
+  type BrandFilterKey,
+  type SongsIndexData,
+  type SongSummary,
+} from "../core"
 import { BrandBadge, formatJpDate } from "./BrandBadge"
 import { brandCssVars, getBrandPalette, type BrandThemeKey } from "./brand-theme"
 import type { NavigationAdapter } from "./types"
@@ -17,7 +26,7 @@ import {
   SurfacePanel,
 } from "./ui/primitives"
 
-type BrandFilter = BrandKey | "all"
+type BrandFilter = BrandFilterKey
 type SortMode = "date" | "variants" | "releases"
 
 const sortOptions: ReadonlyArray<{ value: SortMode; label: string }> = [
@@ -50,7 +59,7 @@ export function SongsDirectoryView({
   onActiveBrandChange?: (brand: BrandThemeKey) => void
 }) {
   const get = navigation.getSearchParam
-  const [brand, setBrand] = useState<BrandFilter>(() => BRAND_ORDER.find(b => b === get?.("brand")) ?? "all")
+  const [brand, setBrand] = useState<BrandFilter>(() => parseBrandFilter(get?.("brand")))
   const [sort, setSort] = useState<SortMode>(() => {
     const v = get?.("sort")
     return v === "variants" || v === "releases" ? v : "date"
@@ -68,9 +77,20 @@ export function SongsDirectoryView({
     navigation.replaceQuery?.({ [key]: value })
   }
 
+  const filterCounts = useMemo(() => {
+    const counts: Partial<Record<(typeof BRAND_FILTER_ORDER)[number], number>> = {}
+    for (const key of BRAND_FILTER_ORDER) counts[key] = 0
+    for (const s of index.songs) {
+      for (const key of BRAND_FILTER_ORDER) {
+        if (matchesBrandFilter(s.brands, key)) counts[key] = (counts[key] ?? 0) + 1
+      }
+    }
+    return counts
+  }, [index])
+
   const availableBrands = useMemo(
-    () => BRAND_ORDER.filter(b => (index.brandCounts[b] ?? 0) > 0),
-    [index],
+    () => BRAND_FILTER_ORDER.filter(b => (filterCounts[b] ?? 0) > 0),
+    [filterCounts],
   )
 
   const haystack = useMemo(
@@ -82,7 +102,7 @@ export function SongsDirectoryView({
     const words = q.trim().split(/\s+/).map(normText).filter(Boolean)
     return index.songs
       .filter((s, i) => {
-        if (brand !== "all" && !s.brands.includes(brand)) return false
+        if (!matchesBrandFilter(s.brands, brand)) return false
         if (multiOnly && s.variantCount <= 1) return false
         if (!words.length) return true
         return words.every(word => haystack[i].includes(word))
@@ -109,7 +129,7 @@ export function SongsDirectoryView({
         brands={availableBrands}
         value={brand}
         totalCount={index.totalSongs}
-        counts={index.brandCounts}
+        counts={filterCounts}
         onChange={next => {
           setBrand(next)
           sync("brand", next === "all" ? null : next)

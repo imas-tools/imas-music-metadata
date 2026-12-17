@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { ChevronDown, ChevronUp, ExternalLink, Layers, Pencil } from "lucide-react"
-import { BRAND_META, VARIANT_KIND_LABEL, type OfficialReleaseDetail, type OfficialTrack, type SongDetail, type SongSummary } from "../core"
+import { BRAND_META, releaseBrands, VARIANT_KIND_LABEL, type OfficialReleaseDetail, type OfficialTrack, type SongDetail, type SongSummary } from "../core"
 import type { AvatarResolver, CoverUrlResolver, NavigationAdapter, ReleaseDetailExtensions } from "./types"
 import { CoverImage } from "./CoverImage"
 import { IdolAvatar } from "./IdolAvatar"
@@ -511,7 +511,13 @@ export function ReleaseDetailView<
 
             <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2.5 [overflow-wrap:anywhere]">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                <span className="font-extrabold tracking-wide opacity-90">{detail.brandLabel}</span>
+                <span className="font-extrabold tracking-wide opacity-90">
+                  {releaseBrands(detail).length > 1
+                    ? releaseBrands(detail)
+                        .map(b => BRAND_META[b].shortLabel)
+                        .join(" / ")
+                    : detail.brandLabel}
+                </span>
                 <span className="opacity-55" aria-hidden="true">
                   ·
                 </span>

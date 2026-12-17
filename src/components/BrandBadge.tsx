@@ -4,15 +4,15 @@ import { agencyBrandTheme, getBrandPalette, type BrandThemeKey } from "./brand-t
 
 /** Exported for backward compatibility with external consumers (e.g. music-upload-service). */
 export const BRAND_ACCENT_DOT: Record<BrandKey, string> = {
-  "765pro": "bg-[#e12650]",
+  "765pro": "bg-[#f34f6d]",
   dearly_stars: "bg-[#c9367b]",
-  cinderella_girls: "bg-[#1870cf]",
-  million_live: "bg-[#f2b705]",
-  sidem: "bg-[#098354]",
-  shiny_colors: "bg-[#2ebceb]",
-  gakuen: "bg-[#d24e06]",
+  cinderella_girls: "bg-[#2681c8]",
+  million_live: "bg-[#ffc30b]",
+  sidem: "bg-[#0fbe94]",
+  shiny_colors: "bg-[#8dbbff]",
+  gakuen: "bg-[#f39800]",
   va_liv: "bg-[#4f5bd5]",
-  cross_brand: "bg-[#7c3aed]",
+  cross_brand: "bg-[#656a75]",
 }
 
 export interface BrandBadgeProps {

@@ -1,4 +1,4 @@
-import type { AgencyKey, BrandKey, MediaType, SongVariantKind } from "./types"
+import type { AgencyKey, BrandFilterKey, BrandKey, CoreBrandKey, MediaType, SongVariantKind } from "./types"
 
 export const BRAND_META: Record<BrandKey, { label: string; shortLabel: string }> = {
   "765pro": { label: "765PRO ALLSTARS", shortLabel: "本家" },
@@ -23,6 +23,52 @@ export const BRAND_ORDER: BrandKey[] = [
   "dearly_stars",
   "cross_brand",
 ]
+
+export const CORE_BRAND_ORDER: CoreBrandKey[] = [
+  "765pro",
+  "cinderella_girls",
+  "million_live",
+  "sidem",
+  "shiny_colors",
+  "gakuen",
+]
+
+export const OTHER_BRANDS: BrandKey[] = ["va_liv", "dearly_stars", "cross_brand"]
+
+export const BRAND_FILTER_ORDER: Array<CoreBrandKey | "other"> = [...CORE_BRAND_ORDER, "other"]
+
+export const BRAND_FILTER_META: Record<BrandFilterKey, { label: string; shortLabel: string }> = {
+  all: { label: "全部企划", shortLabel: "全部" },
+  "765pro": BRAND_META["765pro"],
+  cinderella_girls: BRAND_META.cinderella_girls,
+  million_live: BRAND_META.million_live,
+  sidem: BRAND_META.sidem,
+  shiny_colors: BRAND_META.shiny_colors,
+  gakuen: BRAND_META.gakuen,
+  other: { label: "その他（vα-liv / DS 等）", shortLabel: "其他" },
+}
+
+export function releaseBrands(r: { brand: BrandKey; brands?: readonly BrandKey[] }): BrandKey[] {
+  return r.brands && r.brands.length > 0 ? [...r.brands] : [r.brand]
+}
+
+export function isCrossBrandRelease(r: { brand: BrandKey; brands?: readonly BrandKey[] }): boolean {
+  return r.brand === "cross_brand" || (r.brands?.length ?? 0) > 1
+}
+
+export function matchesBrandFilter(brands: readonly BrandKey[], filter: BrandFilterKey | BrandKey): boolean {
+  if (filter === "all") return true
+  if (filter === "other") return brands.some(b => OTHER_BRANDS.includes(b))
+  return brands.includes(filter)
+}
+
+export function parseBrandFilter(raw: string | null | undefined): BrandFilterKey {
+  if (!raw || raw === "all") return "all"
+  if (raw === "other") return "other"
+  if ((CORE_BRAND_ORDER as readonly string[]).includes(raw)) return raw as CoreBrandKey
+  if ((OTHER_BRANDS as readonly string[]).includes(raw)) return "other"
+  return "all"
+}
 
 export const AGENCY_META: Record<AgencyKey, { label: string; shortLabel: string }> = {
   "765pro": { label: "765プロダクション", shortLabel: "765PRO" },
