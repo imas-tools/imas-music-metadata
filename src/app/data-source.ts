@@ -1,4 +1,4 @@
-import type { CoverSprite, CoverUrlResolver } from "../components"
+import type { AvatarResolver, AvatarSprite, CoverSprite, CoverUrlResolver } from "../components"
 import { BRAND_META, normText, type PeopleIndexData, type PersonDetail, type SongDetail, type SongsIndexData } from "../core"
 import type { BrandKey, CatalogIndexData, OfficialRecentUpdateItem, OfficialReleaseDetail } from "../core"
 
@@ -62,6 +62,59 @@ export async function loadCovers(): Promise<CoverUrlResolver | undefined> {
     }
   }
   return ({slug}) => manifest[slug] || null
+}
+
+interface AvatarAtlasManifest {
+  version: 1
+  cell: number
+  sheets: Pick<CoverSprite, "url" | "cols" | "rows">[]
+  entries: Record<string, [number, number, number, BrandKey, number?]>
+  aliases?: Record<string, string>
+}
+
+function normAvatarKey(value: string) {
+  return value.normalize("NFKC").replace(/[\s\u3000]+/g, "").trim()
+}
+
+export async function loadAvatars(): Promise<AvatarResolver | undefined> {
+  const manifest = await load<AvatarAtlasManifest>("./avatars/manifest.json").catch(() => null)
+  if (!manifest || manifest.version !== 1 || !Array.isArray(manifest.sheets) || !manifest.entries) return
+
+  function lookup(raw: string): AvatarSprite | null {
+    const key = normAvatarKey(raw)
+    if (!key) return null
+    const target = manifest!.entries[key]
+      ? key
+      : manifest!.aliases?.[key]
+    const entry = target ? manifest!.entries[target] : undefined
+    if (!Array.isArray(entry)) return null
+    const [index, col, row, brand, opaque] = entry
+    const sheet = manifest!.sheets[index]
+    return sheet ? { ...sheet, col, row, brand, opaque: Boolean(opaque) } : null
+  }
+
+  return (name: string) => {
+    const direct = lookup(name)
+    if (direct) return direct
+    // Handle "UNIT:キャラ名" prefix
+    const colonIdx = Math.max(name.indexOf(":"), name.indexOf("："))
+    if (colonIdx > 0) {
+      const afterColon = lookup(name.slice(colonIdx + 1))
+      if (afterColon) return afterColon
+    }
+    // Handle "声优 (角色名)" performer credit format
+    const paren = name.match(/\(([^()]+)\)\s*$/)
+    if (paren) {
+      const inner = lookup(paren[1])
+      if (inner) return inner
+      const innerColon = Math.max(paren[1].indexOf(":"), paren[1].indexOf("："))
+      if (innerColon > 0) {
+        const innerAfter = lookup(paren[1].slice(innerColon + 1))
+        if (innerAfter) return innerAfter
+      }
+    }
+    return null
+  }
 }
 
 export async function loadDetail(slug: string) {

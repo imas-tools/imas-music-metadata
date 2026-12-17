@@ -5,9 +5,10 @@ import { ChevronDown, ChevronUp } from "lucide-react"
 import { BRAND_META, VARIANT_KIND_ORDER, normText, type PersonDetail, type PersonReleaseOnlyCredit, type PersonTrackCredit } from "../core"
 import { BrandBadge, formatJpDate } from "./BrandBadge"
 import { CoverImage } from "./CoverImage"
+import { IdolAvatar, resolvePersonAvatar } from "./IdolAvatar"
 import { labels, PeopleFilters, personHref, roles, RoleTabs, type BrandFilter, type RoleFilter } from "./PeopleControls"
 import { brandCssVars, getBrandPalette, type BrandThemeKey } from "./brand-theme"
-import type { CoverUrlResolver, NavigationAdapter } from "./types"
+import type { AvatarResolver, CoverUrlResolver, NavigationAdapter } from "./types"
 import { ActionButton, EmptyState, FilterSwitchPill, SegmentedControl, StageBanner, SurfacePanel } from "./ui/primitives"
 
 export interface PersonDetailViewProps {
@@ -16,6 +17,7 @@ export interface PersonDetailViewProps {
   renderSongAction?: (title: string) => ReactNode
   navigation: NavigationAdapter
   coverUrlResolver?: CoverUrlResolver
+  avatarResolver?: AvatarResolver
   releaseCovers?: Record<string, string>
   knownPeople?: ReadonlySet<string>
   initialRole?: RoleFilter
@@ -309,6 +311,7 @@ export function PersonDetailView({
   renderSongAction,
   navigation,
   coverUrlResolver,
+  avatarResolver,
   releaseCovers,
   knownPeople,
   initialRole = "all",
@@ -321,6 +324,7 @@ export function PersonDetailView({
 
   const primaryBrand: BrandThemeKey = brand !== "all" ? brand : detail.brands[0] ?? "all"
   const p = getBrandPalette(primaryBrand)
+  const heroAvatar = resolvePersonAvatar(avatarResolver, detail.name, detail.characters, primaryBrand)
 
   const query = normText(q)
   function matches(c: Credit) {
@@ -397,19 +401,30 @@ export function PersonDetailView({
       <StageBanner brand={primaryBrand}>
         <div className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-2">
-              <div className="flex flex-wrap gap-2 text-xs">
-                {detail.brands.map(b => (
-                  <span
-                    key={b}
-                    style={{ backgroundColor: p.deco }}
-                    className="inline-flex items-center rounded-full px-3 py-1 font-extrabold"
-                  >
-                    {BRAND_META[b].label}
-                  </span>
-                ))}
+            <div className="flex min-w-0 items-center gap-4">
+              {heroAvatar && (
+                <IdolAvatar
+                  name={heroAvatar.label}
+                  sprite={heroAvatar.sprite}
+                  brand={primaryBrand}
+                  size="lg"
+                  onBanner
+                />
+              )}
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap gap-2 text-xs">
+                  {detail.brands.map(b => (
+                    <span
+                      key={b}
+                      style={{ backgroundColor: p.deco }}
+                      className="inline-flex items-center rounded-full px-3 py-1 font-extrabold"
+                    >
+                      {BRAND_META[b].label}
+                    </span>
+                  ))}
+                </div>
+                <h2 className="font-display text-2xl font-black tracking-tight sm:text-3xl">{detail.name}</h2>
               </div>
-              <h2 className="font-display text-2xl font-black tracking-tight sm:text-3xl">{detail.name}</h2>
             </div>
             {renderHeaderActions?.(detail)}
           </div>
@@ -419,19 +434,29 @@ export function PersonDetailView({
               <span className="opacity-80">配音角色</span>
               {detail.characters.map(name => {
                 const href = personHref(navigation, name)
+                const charSprite = avatarResolver?.(name)
+                const pillCls = charSprite
+                  ? "inline-flex items-center gap-1.5 rounded-full py-0.5 pr-3 pl-1 font-bold"
+                  : "inline-flex items-center rounded-full px-3 py-0.5 font-bold"
+                const content = (
+                  <>
+                    {charSprite && <IdolAvatar name={name} sprite={charSprite} brand={primaryBrand} size="sm" onBanner />}
+                    <span>{name}</span>
+                  </>
+                )
                 return knownPeople?.has(name) ? (
                   <a
                     key={name}
                     href={href}
                     style={{ backgroundColor: p.deco }}
-                    className="inline-flex rounded-full px-3 py-0.5 font-bold hover:underline"
+                    className={`${pillCls} hover:underline`}
                     onClick={e => navigation.onNavigate?.(href, e)}
                   >
-                    {name}
+                    {content}
                   </a>
                 ) : (
-                  <span key={name} style={{ backgroundColor: p.deco }} className="inline-flex rounded-full px-3 py-0.5 font-bold">
-                    {name}
+                  <span key={name} style={{ backgroundColor: p.deco }} className={pillCls}>
+                    {content}
                   </span>
                 )
               })}

@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react"
 import { BRAND_META, BRAND_ORDER, normText, type PeopleIndexData, type PersonSummary } from "../core"
 import { BrandBadge } from "./BrandBadge"
+import { IdolAvatar, resolvePersonAvatar } from "./IdolAvatar"
 import { labels, personHref, roles, RoleTabs, type BrandFilter, type RoleFilter } from "./PeopleControls"
 import { brandCssVars, getBrandPalette, type BrandThemeKey } from "./brand-theme"
-import type { NavigationAdapter } from "./types"
+import type { AvatarResolver, NavigationAdapter } from "./types"
 import { ActionButton, BrandPillBar, EmptyState, SearchInput, StageBanner } from "./ui/primitives"
 
 function count(p: PersonSummary, role: RoleFilter) {
@@ -24,10 +25,12 @@ function monogramOf(name: string): string {
 export function PeopleDirectoryView({
   index,
   navigation,
+  avatarResolver,
   onActiveBrandChange,
 }: {
   index: PeopleIndexData
   navigation: NavigationAdapter
+  avatarResolver?: AvatarResolver
   onActiveBrandChange?: (brand: BrandThemeKey) => void
 }) {
   const get = navigation.getSearchParam
@@ -146,6 +149,12 @@ export function PeopleDirectoryView({
             const roleItems = roles
               .map(r => ({ r, n: count(p, r) }))
               .filter(x => x.n > 0)
+            const avatar = resolvePersonAvatar(
+              avatarResolver,
+              p.name,
+              p.characters,
+              brand !== "all" ? brand : primaryBrand,
+            )
 
             return (
               <a
@@ -155,14 +164,18 @@ export function PeopleDirectoryView({
                 style={{ "--card-accent": primaryPalette.solid } as React.CSSProperties}
                 className="ds-spring flex min-w-0 items-center gap-3 rounded-[16px] border-[1.5px] border-[#e6ecf6] bg-white px-3.5 py-3 transition duration-150 hover:-translate-y-0.5 hover:border-[var(--card-accent)] hover:shadow-[0_10px_20px_-14px_rgba(27,33,48,0.22)] sm:gap-3.5 sm:px-4"
               >
-                {/* Solid Brand Color Monogram Block */}
-                <div
-                  style={{ backgroundColor: primaryPalette.solid, color: primaryPalette.onSolid }}
-                  aria-hidden="true"
-                  className="font-display flex size-11 shrink-0 items-center justify-center rounded-[12px] text-lg font-black"
-                >
-                  {monogramOf(p.name)}
-                </div>
+                {/* Idol Avatar or Solid Brand Color Monogram Block */}
+                {avatar ? (
+                  <IdolAvatar name={avatar.label} sprite={avatar.sprite} brand={primaryBrand} size="md" />
+                ) : (
+                  <div
+                    style={{ backgroundColor: primaryPalette.solid, color: primaryPalette.onSolid }}
+                    aria-hidden="true"
+                    className="font-display flex size-11 shrink-0 items-center justify-center rounded-[12px] text-lg font-black"
+                  >
+                    {monogramOf(p.name)}
+                  </div>
+                )}
 
                 {/* Middle Info */}
                 <div className="min-w-0 flex-1 space-y-1">

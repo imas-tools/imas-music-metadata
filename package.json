@@ -24,6 +24,7 @@
     "prepare-data": "node scripts/build-static-data.mjs",
     "dev": "node scripts/build-static-data.mjs && vite",
     "build": "node scripts/build-static-data.mjs && vite build",
+    "build:avatars": "node scripts/build-idol-avatars.mjs",
     "build:toy": "node scripts/package-toy.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

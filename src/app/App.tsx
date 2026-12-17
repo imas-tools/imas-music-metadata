@@ -16,6 +16,7 @@ import {
   SongsDirectoryView,
   brandCssVars,
   getBrandPalette,
+  type AvatarResolver,
   type BrandThemeKey,
   type CoverUrlResolver,
   type NavigationAdapter,
@@ -33,6 +34,7 @@ import type {
 } from "../core"
 import {
   loadArtistIndex,
+  loadAvatars,
   loadCovers,
   loadDetail,
   loadIndex,
@@ -172,8 +174,14 @@ const navigation: NavigationAdapter = {
 type Page =
   | { kind: "songs"; index: SongsIndexData }
   | { kind: "missingSong"; songId: string }
-  | { kind: "song"; detail: SongDetail; releaseCovers: Record<string, string>; covers: CoverUrlResolver | undefined }
-  | { kind: "people"; index: PeopleIndexData }
+  | {
+      kind: "song"
+      detail: SongDetail
+      releaseCovers: Record<string, string>
+      covers: CoverUrlResolver | undefined
+      avatars: AvatarResolver | undefined
+    }
+  | { kind: "people"; index: PeopleIndexData; avatars: AvatarResolver | undefined }
   | { kind: "missing"; name: string }
   | {
       kind: "person"
@@ -181,6 +189,7 @@ type Page =
       knownPeople: Set<string>
       releaseCovers: Record<string, string>
       covers: CoverUrlResolver | undefined
+      avatars: AvatarResolver | undefined
     }
   | { kind: "catalog"; index: CatalogIndexData; covers: CoverUrlResolver | undefined }
   | { kind: "recent"; items: OfficialRecentUpdateItem[] }
@@ -189,6 +198,7 @@ type Page =
       detail: OfficialReleaseDetail
       songSummaries: Map<string, SongSummary>
       covers: CoverUrlResolver | undefined
+      avatars: AvatarResolver | undefined
     }
   | { kind: "error"; message: string }
 
@@ -196,35 +206,45 @@ async function readPage(path: string): Promise<Page> {
   if (path === "#/songs") return { kind: "songs", index: await loadSongsIndex() }
   if (path.startsWith("#/song/")) {
     const songId = decodeURIComponent(path.slice("#/song/".length))
-    const [detail, catalog, covers] = await Promise.all([loadSongDetail(songId), loadIndex(), loadCovers()])
+    const [detail, catalog, covers, avatars] = await Promise.all([
+      loadSongDetail(songId),
+      loadIndex(),
+      loadCovers(),
+      loadAvatars(),
+    ])
     if (!detail) return { kind: "missingSong", songId }
     const releaseCovers = Object.fromEntries(catalog.releases.map(r => [r.slug, r.coverImageUrl]))
-    return { kind: "song", detail, releaseCovers, covers }
+    return { kind: "song", detail, releaseCovers, covers, avatars }
   }
-  if (path === "#/people") return { kind: "people", index: await loadPeopleIndex() }
+  if (path === "#/people") {
+    const [index, avatars] = await Promise.all([loadPeopleIndex(), loadAvatars()])
+    return { kind: "people", index, avatars }
+  }
   if (path.startsWith("#/person/")) {
     const name = decodeURIComponent(path.slice("#/person/".length))
-    const [detail, index, catalog, covers] = await Promise.all([
+    const [detail, index, catalog, covers, avatars] = await Promise.all([
       loadPersonDetail(name),
       loadPeopleIndex(),
       loadIndex(),
       loadCovers(),
+      loadAvatars(),
     ])
     if (!detail) return { kind: "missing", name }
     const knownPeople = new Set(index.people.map(p => p.name))
     const releaseCovers = Object.fromEntries(catalog.releases.map(r => [r.slug, r.coverImageUrl]))
-    return { kind: "person", detail, knownPeople, releaseCovers, covers }
+    return { kind: "person", detail, knownPeople, releaseCovers, covers, avatars }
   }
   if (path === "#/recent") return { kind: "recent", items: (await loadRecent()).items }
   if (path.startsWith("#/release/")) {
     const slug = decodeURIComponent(path.slice("#/release/".length))
-    const [detail, songsIndex, covers] = await Promise.all([
+    const [detail, songsIndex, covers, avatars] = await Promise.all([
       loadDetail(slug),
       loadSongsIndex().catch(() => null),
       loadCovers(),
+      loadAvatars(),
     ])
     const songSummaries = new Map((songsIndex?.songs ?? []).map(s => [s.id, s]))
-    return { kind: "detail", detail, songSummaries, covers }
+    return { kind: "detail", detail, songSummaries, covers, avatars }
   }
   const indexRequest = params().get("performers") === "1" ? loadArtistIndex() : loadIndex()
   const [index, covers] = await Promise.all([indexRequest, loadCovers()])
@@ -502,6 +522,7 @@ export function App() {
                     renderHeaderActions={IS_TOY_BUILD ? detail => actions(detail.title, "去 B 站搜曲目") : undefined}
                     releaseCovers={page.releaseCovers}
                     coverUrlResolver={page.covers}
+                    avatarResolver={page.avatars}
                   />
                 )}
               </>
@@ -511,6 +532,7 @@ export function App() {
               <PeopleDirectoryView
                 index={page.index}
                 navigation={navigation}
+                avatarResolver={page.avatars}
                 onActiveBrandChange={handleActiveBrandChange}
               />
             )}
@@ -542,6 +564,7 @@ export function App() {
                     knownPeople={page.knownPeople}
                     releaseCovers={page.releaseCovers}
                     coverUrlResolver={page.covers}
+                    avatarResolver={page.avatars}
                   />
                 )}
               </>
@@ -574,6 +597,7 @@ export function App() {
                 <ReleaseDetailView
                   detail={page.detail}
                   coverUrlResolver={page.covers}
+                  avatarResolver={page.avatars}
                   navigation={navigation}
                   songSummaries={page.songSummaries}
                   loadSongDetail={loadSongDetail}

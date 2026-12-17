@@ -20,6 +20,13 @@ export interface CoverSprite {
 
 export type CoverUrlResolver = (release: { slug: string; coverImageUrl: string }) => string | CoverSprite | null
 
+export interface AvatarSprite extends CoverSprite {
+  brand?: BrandKey
+  opaque?: boolean
+}
+
+export type AvatarResolver = (name: string) => AvatarSprite | null
+
 export interface DiscographyViewExtensions<TRelease extends OfficialReleaseSummary = OfficialReleaseSummary> {
   renderHeaderBanner?: () => ReactNode
   renderBrandStats?: (brand: BrandKey) => ReactNode

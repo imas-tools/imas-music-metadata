@@ -4,15 +4,17 @@ import { useState, type ReactNode } from "react"
 import { BRAND_META, VARIANT_KIND_LABEL, VARIANT_KIND_ORDER, type SongDetail, type SongVariant, type SongVariantKind } from "../core"
 import { BrandBadge, formatJpDate } from "./BrandBadge"
 import { CoverImage } from "./CoverImage"
+import { IdolAvatar } from "./IdolAvatar"
 import { personHref } from "./PeopleControls"
 import { brandCssVars, getBrandPalette, type BrandThemeKey } from "./brand-theme"
-import type { CoverUrlResolver, NavigationAdapter } from "./types"
+import type { AvatarResolver, CoverUrlResolver, NavigationAdapter } from "./types"
 import { CreditChip, FilterSwitchPill, StageBanner, SurfacePanel } from "./ui/primitives"
 
 export interface SongDetailViewProps {
   detail: SongDetail
   navigation: NavigationAdapter
   coverUrlResolver?: CoverUrlResolver
+  avatarResolver?: AvatarResolver
   releaseCovers?: Record<string, string>
   renderHeaderActions?: (detail: SongDetail) => ReactNode
 }
@@ -22,11 +24,13 @@ function PersonChips({
   names,
   navigation,
   brand,
+  avatarResolver,
 }: {
   label: string
   names: string[]
   navigation: NavigationAdapter
   brand: BrandThemeKey
+  avatarResolver?: AvatarResolver
 }) {
   if (!names.length) return null
   return (
@@ -35,8 +39,15 @@ function PersonChips({
       <div className="flex min-w-0 flex-wrap gap-1.5 [overflow-wrap:anywhere]">
         {names.map(name => {
           const href = personHref(navigation, name)
+          const sprite = avatarResolver?.(name)
           return (
-            <CreditChip key={name} brand={brand} href={href} onClick={e => navigation.onNavigate?.(href, e)}>
+            <CreditChip
+              key={name}
+              brand={brand}
+              leading={sprite ? <IdolAvatar name={name} sprite={sprite} brand={brand} size="xs" /> : undefined}
+              href={href}
+              onClick={e => navigation.onNavigate?.(href, e)}
+            >
               {name}
             </CreditChip>
           )
@@ -52,6 +63,7 @@ function VariantCard({
   brand,
   navigation,
   coverUrlResolver,
+  avatarResolver,
   releaseCovers,
 }: {
   variant: SongVariant
@@ -59,6 +71,7 @@ function VariantCard({
   brand: BrandThemeKey
   navigation: NavigationAdapter
   coverUrlResolver?: CoverUrlResolver
+  avatarResolver?: AvatarResolver
   releaseCovers?: Record<string, string>
 }) {
   const [expanded, setExpanded] = useState(false)
@@ -97,7 +110,13 @@ function VariantCard({
       {(variant.artists.length > 0 || variant.arrangers.length > 0) && (
         <div className="space-y-2">
           {variant.artists.length > 0 && variant.artists.length <= 12 && (
-            <PersonChips label="演唱" names={variant.artists} navigation={navigation} brand={brand} />
+            <PersonChips
+              label="演唱"
+              names={variant.artists}
+              navigation={navigation}
+              brand={brand}
+              avatarResolver={avatarResolver}
+            />
           )}
           {variant.arrangers.length > 0 && (
             <PersonChips label="編曲" names={variant.arrangers} navigation={navigation} brand={brand} />
@@ -161,6 +180,7 @@ export function SongDetailView({
   detail,
   navigation,
   coverUrlResolver,
+  avatarResolver,
   releaseCovers,
   renderHeaderActions,
 }: SongDetailViewProps) {
@@ -271,6 +291,7 @@ export function SongDetailView({
               brand={primaryBrand}
               navigation={navigation}
               coverUrlResolver={coverUrlResolver}
+              avatarResolver={avatarResolver}
               releaseCovers={releaseCovers}
             />
           ))}

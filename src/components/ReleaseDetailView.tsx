@@ -3,8 +3,9 @@
 import { useState } from "react"
 import { ChevronDown, ChevronUp, ExternalLink, Layers, Pencil } from "lucide-react"
 import { BRAND_META, VARIANT_KIND_LABEL, type OfficialReleaseDetail, type OfficialTrack, type SongDetail, type SongSummary } from "../core"
-import type { CoverUrlResolver, NavigationAdapter, ReleaseDetailExtensions } from "./types"
+import type { AvatarResolver, CoverUrlResolver, NavigationAdapter, ReleaseDetailExtensions } from "./types"
 import { CoverImage } from "./CoverImage"
+import { IdolAvatar } from "./IdolAvatar"
 import { BrandBadge, formatJpDate } from "./BrandBadge"
 import { brandCssVars, getBrandPalette } from "./brand-theme"
 import { CreditChip, FilterSwitchPill, StageBanner, SurfacePanel } from "./ui/primitives"
@@ -47,6 +48,7 @@ export interface ReleaseDetailViewProps<
   detail: D & { tracks: T[] }
   hideExternalLinks?: boolean
   coverUrlResolver?: CoverUrlResolver
+  avatarResolver?: AvatarResolver
   onSelectCreator?: (name: string) => void
   navigation?: Pick<NavigationAdapter, "getSongHref" | "getReleaseHref" | "onNavigate">
   songSummaries?: ReadonlyMap<string, SongSummary>
@@ -246,6 +248,7 @@ export function ReleaseDetailView<
   detail,
   hideExternalLinks = false,
   coverUrlResolver,
+  avatarResolver,
   onSelectCreator,
   navigation,
   songSummaries,
@@ -289,25 +292,31 @@ export function ReleaseDetailView<
               {roles[field]}
             </span>
             <div className="flex min-w-0 flex-wrap gap-1 [overflow-wrap:anywhere]">
-              {Array.from(names, name =>
-                uncurated.has(name) ? (
-                  <CreditChip key={name} muted>
+              {Array.from(names, name => {
+                const sprite =
+                  field === "artists" || field === "performers" ? avatarResolver?.(name) : null
+                const leading = sprite ? (
+                  <IdolAvatar name={name} sprite={sprite} brand={detail.brand} size="xs" />
+                ) : undefined
+                return uncurated.has(name) ? (
+                  <CreditChip key={name} leading={leading} muted>
                     {name}
                   </CreditChip>
                 ) : onSelectCreator ? (
                   <CreditChip
                     key={name}
+                    leading={leading}
                     brand={detail.brand}
                     onClick={() => onSelectCreator(field === "performers" ? name.replace(/\s+\([^()]*\)$/, "") : name)}
                   >
                     {name}
                   </CreditChip>
                 ) : (
-                  <CreditChip key={name} brand={detail.brand}>
+                  <CreditChip key={name} leading={leading} brand={detail.brand}>
                     {name}
                   </CreditChip>
-                ),
-              )}
+                )
+              })}
             </div>
           </div>
         )

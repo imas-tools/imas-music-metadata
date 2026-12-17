@@ -252,7 +252,7 @@ spacing:
 | **发行总览 · 列表视图** | 单层白底面板（或直接画布上），行与行之间仅用 `1px solid var(--border-subtle)` 水平分隔线 | 每条发行记录都包成一个独立圆角卡片，外面还套一层列表大卡片 |
 | **发行详情页** | 顶部 **1 个精简去重的实色圆角品牌横幅**（封面 + 主标题 + 单行核心元信息）；下方桌面端采用 **非对称双栏单层布局**：左主栏为 **「收录曲目」单层白卡**（首屏即可见曲目），右吸顶侧栏为 **「发行规格 + 演唱与制作」单层白卡**（移动端单列折叠）；曲目行间仅用 `1px` 分隔线 + 实色轨号块 | 曲目大白卡里面每首歌又包成一个带背景色的圆角小卡片；或在横幅与详情里重复堆砌同样元信息 |
 | **曲目索引** | 顶部紧凑舞台横幅 + 企划胶囊栏 → **单层白底结构化目录行**（左侧 6px 实色品牌竖条 + 曲名与词曲编行内摘要 + 右侧等宽版本/发行/首录日指标集群），彻底消除稀疏卡片大块空白 | 用空荡荡的大圆角白盒子三列平铺短文本曲目 |
-| **人物索引** | 顶部紧凑舞台横幅 + 角色/企划筛选 → 直接落在画布上的 **紧凑双栏横向名片**（左侧 `44×44` 实色企划首字徽章块 + 中间姓名/配音角色/企划与分工 + 右侧等宽作品总数） | 无视觉锚点的竖向大白卡三列平铺 |
+| **人物索引** | 顶部紧凑舞台横幅 + 角色/企划筛选 → 直接落在画布上的 **紧凑双栏横向名片**（左侧 `44×44` 圆形偶像无底大头 `IdolAvatar` 配 `--brand-tint` 微底与 `--brand-border` 描边，非偶像创作者回退为实色企划首字徽章块 + 中间姓名/配音角色/企划与分工 + 右侧等宽作品总数） | 无视觉锚点的竖向大白卡三列平铺 |
 | **最近更新** | 直接落在画布上的品牌色时间轴 + 单层轻量更新项 | 时间轴外包一层卡片，每个节点又包一层卡片 |
 
 > [!TIP]
@@ -348,5 +348,5 @@ spacing:
 
 - **CSS Token 真相源**：[src/app/index.css](./src/app/index.css)（含 `--bg-*`、`--ink-*`、`--border-*` 与 `[data-brand="..."]` 作用域变量）
 - **TypeScript 品牌色表**：[src/components/brand-theme.ts](./src/components/brand-theme.ts)（`BRAND_PALETTES`、`BRAND_PRISM_COLORS`、`getBrandPalette`、`brandCssVars`）
-- **可复用 UI 原语**：[src/components/ui/primitives.tsx](./src/components/ui/primitives.tsx)（`BrandPrismBar`、`BrandTileDeck`、`BrandPillBar`、`StageBanner`、`SurfacePanel`、`ActionButton`、`SearchInput`、`FilterSelect`、`FilterSwitchPill`、`SegmentedControl`、`SeriesSectionHeader`、`CreditChip`、`PageSkeleton`、`EmptyState`、`ErrorNotice`）
+- **可复用 UI 原语**：[src/components/ui/primitives.tsx](./src/components/ui/primitives.tsx)（`BrandPrismBar`、`BrandTileDeck`、`BrandPillBar`、`StageBanner`、`SurfacePanel`、`ActionButton`、`SearchInput`、`FilterSelect`、`FilterSwitchPill`、`SegmentedControl`、`SeriesSectionHeader`、`CreditChip`、`PageSkeleton`、`EmptyState`、`ErrorNotice`）、[src/components/IdolAvatar.tsx](./src/components/IdolAvatar.tsx)（`IdolAvatar`、`resolvePersonAvatar`）
 - **防跑偏开发规范**：[AGENTS.md](./AGENTS.md)

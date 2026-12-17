@@ -680,12 +680,14 @@ export function SeriesSectionHeader({
 /** Creator / artist chip using active brand tint or muted uncurated style */
 export function CreditChip({
   children,
+  leading,
   brand,
   muted = false,
   href,
   onClick,
 }: {
   children: ReactNode
+  leading?: ReactNode
   brand?: BrandThemeKey
   muted?: boolean
   href?: string
@@ -695,29 +697,36 @@ export function CreditChip({
   const tint = p ? p.tint : "var(--brand-tint, #eef2f9)"
   const onTint = p ? p.onTint : "var(--brand-on-tint, #1b2130)"
 
+  const padCls = leading ? "gap-1.5 py-0.5 pr-2.5 pl-1" : "px-2.5 py-1"
   const cls = muted
-    ? "inline-flex items-center rounded-full bg-[#eef2f9] px-2.5 py-1 text-xs font-semibold text-[#55607a]"
-    : "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold transition duration-150 hover:brightness-95 active:scale-[0.98]"
+    ? `inline-flex items-center rounded-full bg-[#eef2f9] text-xs font-semibold text-[#55607a] ${padCls}`
+    : `inline-flex items-center rounded-full text-xs font-bold transition duration-150 hover:brightness-95 active:scale-[0.98] ${padCls}`
 
   const style = muted ? undefined : { backgroundColor: tint, color: onTint }
+  const content = (
+    <>
+      {leading}
+      <span>{children}</span>
+    </>
+  )
 
   if (href) {
     return (
       <a href={href} onClick={onClick} style={style} className={cls}>
-        {children}
+        {content}
       </a>
     )
   }
   if (onClick) {
     return (
       <button type="button" onClick={onClick} style={style} className={cls}>
-        {children}
+        {content}
       </button>
     )
   }
   return (
     <span style={style} className={cls}>
-      {children}
+      {content}
     </span>
   )
 }
