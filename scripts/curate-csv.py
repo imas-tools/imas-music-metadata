@@ -20,6 +20,7 @@ ALIASES = {
     "*(Asterisk)": "＊(Asterisk)",
     "#ヴイアラ": "vα-liv",
     "THE IDOLM@STER 765PRO ALLSTARS": "765PRO ALLSTARS",
+    "THE IDOLM@STER CINDERELLA GIRLS!": "THE IDOLM@STER CINDERELLA GIRLS",
     "THE IDOLM@STER CINDERELLA GIRLS!!": "THE IDOLM@STER CINDERELLA GIRLS",
 }
 PROSE = re.compile(
@@ -64,6 +65,8 @@ def bracket_members(name, date):
 
 
 def normalize_artist(name):
+    name = name.lstrip(";").strip()
+    name = re.sub(r"^([^.()（）]+?)\.{2,}\s*CV[.:：．]?\s*(.+)$", r"\1(CV:\2)", name, flags=re.I)
     name = re.sub(r" (?:ver\.|_)$", "", name).rstrip()
     name = re.sub(r"^THE IDOLM@STE CINDERELLA GIRLS\b", "THE IDOLM@STER CINDERELLA GIRLS", name)
     balance = name.count("(") + name.count("（") - name.count(")") - name.count("）")
@@ -101,9 +104,18 @@ def match(name, date, title, album):
         roles = [roster.canon_role(token) for token in re.split("[/&]", group[2])]
         if not all(role in roster.roles for role in roles):
             return None
-        unit = group[1].strip()
+        unit = ALIASES.get(group[1].strip(), group[1].strip())
         pairs = [(role, roster.resolve_va_for_role(role, date)) for role in roles]
         return "members", [roster.canon_unit(unit) or unit, *roles], roster.build_performers(pairs)
+
+    if ":" in name or "：" in name:
+        unit_raw, rest = re.split("[:：]", name, maxsplit=1)
+        canon_u = ALIASES.get(unit_raw.strip(), unit_raw.strip())
+        if roster.canon_unit(canon_u) or canon_u in roster.large_groups:
+            rest_hit = match(rest.strip(), date, title, album)
+            if rest_hit:
+                u_name = roster.canon_unit(canon_u) or roster.large_groups.get(canon_u, canon_u)
+                return "unit_colon", [u_name, *rest_hit[1]], rest_hit[2]
 
     if "[" in name and name.endswith("]"):
         hit = bracket_members(name, date)
@@ -133,8 +145,17 @@ def match(name, date, title, album):
 def curate(row, release, unmatched):
     track = "release_slug" in row
     artists, performers = [], []
-    for item in row["artists"].split(SEP):
-        name = unicodedata.normalize("NFC", item.strip())
+    raw_items = [unicodedata.normalize("NFC", item.strip()) for item in row["artists"].split(SEP)]
+    merged_items = []
+    i = 0
+    while i < len(raw_items):
+        if raw_items[i] == "D" and i + 1 < len(raw_items) and raw_items[i + 1].startswith("Zeal"):
+            merged_items.append(f"D/{raw_items[i + 1]}")
+            i += 2
+        else:
+            merged_items.append(raw_items[i])
+            i += 1
+    for name in merged_items:
         if not track and name == row["title"]:
             continue
         name = RADIO.sub("", name.removesuffix("*新曲").rstrip()).strip()
@@ -151,7 +172,8 @@ def curate(row, release, unmatched):
         elif not track and (
             (len(name) >= 3 and name in release["title"])
             or re.fullmatch(
-                r"う|うのは|を|さらに|となった|います!|トーク( by)?|le Story|詞|ってる時は|MC|.*オープニング!", name
+                r"う|うのは|を|さらに|となった|います!|トーク( by)?|le Story|詞|ってる時は|MC|.*オープニング!|道場|姫楽園.*|DISCOTHEQUE|JOYFUL HEART MAKER",
+                name,
             )
         ):
             continue

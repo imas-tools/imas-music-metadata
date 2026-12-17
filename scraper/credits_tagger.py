@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import html
 import json
 import re
 import sqlite3
@@ -109,6 +110,11 @@ TRAILING_NOISE_RE = re.compile(
     r"\s+(?:(?:ストリングス|ブラス|コーラス|弦|管)アレンジ|弦編曲|管編曲|弦管編曲|作曲|作詞|編曲)\s*[:：·・･]?.*$",
     re.I,
 )
+
+# 本名自带 & 的创作者白名单（拆分多作者时绝不拆开）
+AMP_NAME_WHITELIST = {
+    "TAK&BABY",
+}
 
 # 本名自带中点「・」的创作者白名单（拆分多作者时绝不拆开）
 DOT_NAME_WHITELIST = {
@@ -342,8 +348,11 @@ def clean_credit_list(raw_values: list[str]) -> list[str]:
     for raw in raw_values:
         if not raw:
             continue
-        s = unicodedata.normalize("NFC", str(raw)).strip()
+        s = unicodedata.normalize("NFC", html.unescape(str(raw))).strip()
         if not s or s in PLACEHOLDER_CREDITS:
+            continue
+        if s in AMP_NAME_WHITELIST:
+            out.append(s)
             continue
         # 先按顶层逗号/顿号/斜杠/& 拆分（忽略括号内部逗号如 Digz, Inc. Group）
         for chunk in _split_top_level(s, ",、/／&＆"):

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import html
 import http.client
 import json
 import re
@@ -113,7 +114,7 @@ VER_QUAL_RE = re.compile(
     re.I,
 )
 GEN_SUFFIX_RE = re.compile(r"\s*[(（]\s*(?:初代|\d+代目)\s*[)）]$")
-COUNT_SUFFIX_RE = re.compile(r"\s*[(（]\s*\d+人\s*[)）]$")
+COUNT_SUFFIX_RE = re.compile(r"\s*[(（]\s*\d+人(?:[・･/][^()（）]+)?\s*[)）]$")
 BGM_TITLE_RE = re.compile(r"\(BGM|\bBGM\b|BGM\s*Version", re.I)
 OST_ALBUM_RE = re.compile(
     r"soundtrack|\bost\b|\bbgm\b|サントラ|piano\s*collection|orchestra|non-stop\s*mix|8-?bit",
@@ -411,6 +412,14 @@ def extract_fh_track_artists(
     unit_names: list[str] = []
     member_entries: list[tuple[str, str]] = []  # (canon_role, fh_cv)
 
+    def add_fh_member(raw_r: str, cv: str) -> None:
+        cleaned_r = GEN_SUFFIX_RE.sub("", unicodedata.normalize("NFC", raw_r)).strip()
+        if cleaned_r in ("双海亜美・真美", "双海亜美/真美", "双海亜美・双海真美"):
+            member_entries.append(("双海亜美", cv))
+            member_entries.append(("双海真美", cv))
+        elif cleaned_r:
+            member_entries.append((roster.canon_role(cleaned_r), cv))
+
     for u in units:
         uname = canon_fh_unit(u.get("name") or "", roster)
         if uname:
@@ -419,13 +428,13 @@ def extract_fh_track_artists(
             raw_r = (m.get("name") or "").strip()
             cv = unicodedata.normalize("NFC", (m.get("cv") or "").strip())
             if raw_r:
-                member_entries.append((canon_fh_role(raw_r, roster), cv))
+                add_fh_member(raw_r, cv)
 
     for m in members:
         raw_r = (m.get("name") or "").strip()
         cv = unicodedata.normalize("NFC", (m.get("cv") or "").strip())
         if raw_r:
-            member_entries.append((canon_fh_role(raw_r, roster), cv))
+            add_fh_member(raw_r, cv)
 
     # Deduplicate members preserving order (keep first non-empty cv)
     seen_roles: dict[str, int] = {}
@@ -592,9 +601,9 @@ def main():
             continue
         is_off = bool(OFFVOCAL_RE.search(t["title"]))
         is_remix = bool(REMIX_RE.search(t["title"]))
-        raw_lyr = [x["name"] for x in (detail.get("lyrics") or []) if x.get("name")]
-        raw_comp = [x["name"] for x in (detail.get("composer") or []) if x.get("name")]
-        raw_arr = [x["name"] for x in (detail.get("arrange") or []) if x.get("name")]
+        raw_lyr = [html.unescape(x["name"]) for x in (detail.get("lyrics") or []) if x.get("name")]
+        raw_comp = [html.unescape(x["name"]) for x in (detail.get("composer") or []) if x.get("name")]
+        raw_arr = [html.unescape(x["name"]) for x in (detail.get("arrange") or []) if x.get("name")]
         if not (raw_lyr or raw_comp or raw_arr):
             songs_fh_empty += 1
             continue

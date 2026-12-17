@@ -900,7 +900,11 @@ class ColumbiaScraper(BaseScraper):
             tracks = parse_tracks_from_lines(body_text.splitlines())
 
         artists: list[str] = []
-        for m in re.finditer(r"(?:Starring by|歌|Cast)\s*[:：]?\s*([^\n]+)", body_text):
+        for m in re.finditer(
+            r"(?:^|(?<=[\s\[【《]))(?:(?:Starring by|Cast)\s*[:：]?\s+|歌\s*[:：]\s*)([^\n]+)",
+            body_text,
+            re.M,
+        ):
             for p in split_people(m.group(1)):
                 if p not in artists:
                     artists.append(p)
@@ -1141,7 +1145,11 @@ class LantisBaseScraper(BaseScraper):
             price = parse_price_jpy(full_text)
             tracks = parse_tracks_from_lines(full_text.splitlines())
             artists: list[str] = []
-            for m in re.finditer(r"(?:アーティスト|Performed by|歌|出演者)\s*[:：]?\s*([^\n]+)", full_text):
+            for m in re.finditer(
+                r"(?:^|(?<=[\s\[【《]))(?:Performed by\s*[:：]?\s+|(?:アーティスト|歌|出演者)\s*[:：]\s*)([^\n]+)",
+                full_text,
+                re.M,
+            ):
                 artists.extend(split_people(m.group(1)))
             cover = self._best_cover_img(soup, url, main, catalogs=catalogs) or thumb_hint
             return [
