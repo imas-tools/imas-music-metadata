@@ -1,6 +1,6 @@
 'use client'
 
-import type { ArtistKind, BrandKey, PersonRole } from "../core"
+import type { AgencyKey, ArtistKind, BrandKey, PersonRole } from "../core"
 import type { NavigationAdapter } from "./types"
 import { BrandPillBar, SearchInput } from "./ui/primitives"
 import { getBrandPalette, type BrandThemeKey } from "./brand-theme"
@@ -17,6 +17,7 @@ export const artistKindLabels: Record<ArtistKindFilter, string> = {
   person: "本人",
 }
 export type BrandFilter = BrandKey | "all"
+export type AgencyFilter = AgencyKey | "all"
 
 export const pill = "inline-flex items-center rounded-full bg-[#eef2f9] px-2.5 py-0.5 text-xs font-bold text-[#55607a]"
 export const toggle = "inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-1.5 text-xs font-bold transition duration-150 active:scale-[0.98] sm:text-[13px]"

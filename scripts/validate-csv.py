@@ -92,6 +92,22 @@ def validate(root):
                 raise ValueError(f"fujiwarahaji_tracks.csv: duplicate track key {key}")
             seen_enrich.add(key)
 
+    agencies_path = root / "character_agencies.csv"
+    if agencies_path.exists():
+        valid_agencies = {"765pro", "346pro", "315pro", "283pro", "hatsuboshi", "876pro", "961pro"}
+        seen_chars = set()
+        for row in read_csv(agencies_path, ["character", "primary_agency", "other_agencies"]):
+            ch = row["character"].strip()
+            primary = row["primary_agency"].strip()
+            others = [a.strip() for a in row["other_agencies"].split(" | ") if a.strip()] if row["other_agencies"].strip() else []
+            if not ch or ch in seen_chars:
+                raise ValueError(f"character_agencies.csv: empty or duplicate character {ch!r}")
+            if primary not in valid_agencies:
+                raise ValueError(f"character_agencies.csv: invalid primary_agency {primary!r} for {ch}")
+            if len(set(others)) != len(others) or primary in others or any(a not in valid_agencies for a in others):
+                raise ValueError(f"character_agencies.csv: invalid other_agencies {row['other_agencies']!r} for {ch}")
+            seen_chars.add(ch)
+
     folder = root / "overrides"
     for path in folder.glob("*.csv"):
         if path.name not in ("releases_overrides.csv", "tracks_overrides.csv", "song_groups.csv"):

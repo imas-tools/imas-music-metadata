@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from "react"
-import { BRAND_META, BRAND_ORDER, normText, type PeopleIndexData, type PersonSummary } from "../core"
-import { BrandBadge } from "./BrandBadge"
+import { AGENCY_ORDER, BRAND_META, BRAND_ORDER, normText, type PeopleIndexData, type PersonSummary } from "../core"
+import { AgencyBadge, BrandBadge } from "./BrandBadge"
 import { IdolAvatar, resolvePersonAvatar } from "./IdolAvatar"
 import {
   artistKindLabels,
@@ -11,13 +11,22 @@ import {
   personHref,
   roles,
   RoleTabs,
+  type AgencyFilter,
   type ArtistKindFilter,
   type BrandFilter,
   type RoleFilter,
 } from "./PeopleControls"
-import { brandCssVars, getBrandPalette, type BrandThemeKey } from "./brand-theme"
+import { agencyBrandTheme, brandCssVars, getBrandPalette, type BrandThemeKey } from "./brand-theme"
 import type { AvatarResolver, NavigationAdapter } from "./types"
-import { ActionButton, BrandPillBar, EmptyState, SearchInput, SegmentedControl, StageBanner } from "./ui/primitives"
+import {
+  ActionButton,
+  AgencyPillBar,
+  BrandPillBar,
+  EmptyState,
+  SearchInput,
+  SegmentedControl,
+  StageBanner,
+} from "./ui/primitives"
 
 function count(p: PersonSummary, role: RoleFilter) {
   if (role === "all") return (p.songCount ?? p.trackCount) + p.releaseOnlyCount
@@ -48,13 +57,19 @@ export function PeopleDirectoryView({
   const [artistKind, setArtistKind] = useState<ArtistKindFilter>(() =>
     artistKinds.find(k => k === get?.("kind")) ?? "all",
   )
+  const [agency, setAgency] = useState<AgencyFilter>(() => AGENCY_ORDER.find(a => a === get?.("agency")) ?? "all")
   const [brand, setBrand] = useState<BrandFilter>(() => BRAND_ORDER.find(b => b === get?.("brand")) ?? "all")
   const [q, setQ] = useState(() => get?.("q") ?? "")
   const [limit, setLimit] = useState(120)
 
+  const hasAgencies = useMemo(() => index.people.some(p => p.agencies && p.agencies.length > 0), [index])
+  const isCreatorRole = role === "lyricist" || role === "composer" || role === "arranger"
+  const useAgencyFilter = hasAgencies && !isCreatorRole
+  const activeTheme: BrandThemeKey = useAgencyFilter ? agencyBrandTheme(agency) : brand
+
   useEffect(() => {
-    onActiveBrandChange?.(brand)
-  }, [brand, onActiveBrandChange])
+    onActiveBrandChange?.(activeTheme)
+  }, [activeTheme, onActiveBrandChange])
 
   function sync(key: string, value: string) {
     setLimit(120)
@@ -67,18 +82,27 @@ export function PeopleDirectoryView({
     const counts: Record<ArtistKindFilter, number> = { all: 0, character: 0, unit: 0, person: 0 }
     for (const p of index.people) {
       if (!count(p, "artist")) continue
-      if (brand !== "all" && !p.brands.includes(brand)) continue
+      if (useAgencyFilter) {
+        if (agency !== "all" && !p.agencies?.includes(agency)) continue
+      } else if (brand !== "all" && !p.brands.includes(brand)) {
+        continue
+      }
       counts.all++
       if (p.artistKind) counts[p.artistKind]++
     }
     return counts
-  }, [index, brand])
+  }, [index, useAgencyFilter, agency, brand])
 
   const people = useMemo(() => {
     const words = q.trim().split(/\s+/).map(normText).filter(Boolean)
     return index.people
       .filter(p => {
-        if ((role !== "all" && !count(p, role)) || (brand !== "all" && !p.brands.includes(brand))) return false
+        if (role !== "all" && !count(p, role)) return false
+        if (useAgencyFilter) {
+          if (agency !== "all" && !p.agencies?.includes(agency)) return false
+        } else {
+          if (brand !== "all" && !p.brands.includes(brand)) return false
+        }
         if (role === "artist" && artistKind !== "all" && p.artistKind !== artistKind) return false
         if (!words.length) return true
         const haystack = [p.name, ...(p.characters ?? [])].map(normText).join(" ")
@@ -90,11 +114,11 @@ export function PeopleDirectoryView({
           count(b, "all") - count(a, "all") ||
           (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
       )
-  }, [index, role, artistKind, brand, q])
+  }, [index, role, artistKind, useAgencyFilter, agency, brand, q])
 
   return (
-    <section data-brand={brand} style={brandCssVars(brand)} className="space-y-3.5 sm:space-y-4">
-      <StageBanner brand={brand} compact>
+    <section data-brand={activeTheme} style={brandCssVars(activeTheme)} className="space-y-3.5 sm:space-y-4">
+      <StageBanner brand={activeTheme} compact>
         <SearchInput
           variant="banner"
           value={q}
@@ -108,25 +132,34 @@ export function PeopleDirectoryView({
       </StageBanner>
 
       <RoleTabs
-        brand={brand}
+        brand={activeTheme}
         value={role}
         counts={{ all: index.totalPeople, ...index.roleCounts }}
         onChange={r => {
+          const nextIsCreator = r === "lyricist" || r === "composer" || r === "arranger"
+          const patch: Record<string, string | null> = { role: r === "all" ? null : r }
           setRole(r)
           if (r !== "artist" && artistKind !== "all") {
             setArtistKind("all")
-            setLimit(120)
-            navigation.replaceQuery?.({ role: r === "all" ? null : r, kind: null })
-          } else {
-            sync("role", r)
+            patch.kind = null
           }
+          if (hasAgencies && nextIsCreator && agency !== "all") {
+            setAgency("all")
+            patch.agency = null
+          }
+          if (hasAgencies && !nextIsCreator && brand !== "all") {
+            setBrand("all")
+            patch.brand = null
+          }
+          setLimit(120)
+          navigation.replaceQuery?.(patch)
         }}
       />
 
       {role === "artist" && hasArtistKinds && (
         <div className="-mx-3 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
           <SegmentedControl<ArtistKindFilter>
-            brand={brand}
+            brand={activeTheme}
             value={artistKind}
             onChange={k => {
               setArtistKind(k)
@@ -147,15 +180,27 @@ export function PeopleDirectoryView({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <BrandPillBar
-          brands={BRAND_ORDER}
-          value={brand}
-          allLabel="全部企划"
-          onChange={b => {
-            setBrand(b)
-            sync("brand", b)
-          }}
-        />
+        {useAgencyFilter ? (
+          <AgencyPillBar
+            agencies={AGENCY_ORDER}
+            value={agency}
+            allLabel="全部事务所"
+            onChange={a => {
+              setAgency(a)
+              sync("agency", a)
+            }}
+          />
+        ) : (
+          <BrandPillBar
+            brands={BRAND_ORDER}
+            value={brand}
+            allLabel="全部企划"
+            onChange={b => {
+              setBrand(b)
+              sync("brand", b)
+            }}
+          />
+        )}
         <p className="font-mono-data text-xs font-bold text-[#55607a] sm:text-[13px]" role="status">
           共 {people.length.toLocaleString()} 人 / 组合
         </p>
@@ -164,17 +209,18 @@ export function PeopleDirectoryView({
       {!people.length ? (
         <EmptyState
           title="没有匹配的人物或组合"
-          description="请尝试调整角色分类、企划筛选或搜索词。"
+          description="请尝试调整角色分类、事务所/企划筛选或搜索词。"
           action={
             <ActionButton
               variant="primary"
-              brand={brand}
+              brand={activeTheme}
               onClick={() => {
                 setRole("all")
                 setArtistKind("all")
+                setAgency("all")
                 setBrand("all")
                 setQ("")
-                navigation.replaceQuery?.({ role: null, kind: null, brand: null, q: null })
+                navigation.replaceQuery?.({ role: null, kind: null, agency: null, brand: null, q: null })
               }}
             >
               重置筛选
@@ -182,12 +228,17 @@ export function PeopleDirectoryView({
           }
         />
       ) : (
-        /* Compact horizontal 2-col person tiles with inline brand dots — clean typography, zero pill clutter */
+        /* Compact horizontal 2-col person tiles with inline agency/brand dots — clean typography, zero pill clutter */
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2 sm:gap-2.5">
           {people.slice(0, limit).map(p => {
             const href = personHref(navigation, p.name)
-            const primaryBrand = brand !== "all" ? brand : p.brands[0]
-            const primaryPalette = getBrandPalette(primaryBrand)
+            const cardAgencies = p.agencies && p.agencies.length > 0 ? p.agencies : null
+            const primaryTheme: BrandThemeKey = cardAgencies
+              ? agencyBrandTheme(useAgencyFilter && agency !== "all" ? agency : (p.primaryAgency ?? cardAgencies[0]))
+              : !useAgencyFilter && brand !== "all"
+                ? brand
+                : p.brands[0] ?? "all"
+            const primaryPalette = getBrandPalette(primaryTheme)
             const totalWorks = count(p, role)
             const roleItems = roles
               .map(r => ({ r, n: count(p, r) }))
@@ -196,7 +247,7 @@ export function PeopleDirectoryView({
               avatarResolver,
               p.name,
               p.characters,
-              brand !== "all" ? brand : primaryBrand,
+              !useAgencyFilter && brand !== "all" ? brand : primaryTheme,
             )
 
             return (
@@ -209,7 +260,7 @@ export function PeopleDirectoryView({
               >
                 {/* Idol Avatar or Solid Brand Color Monogram Block */}
                 {avatar ? (
-                  <IdolAvatar name={avatar.label} sprite={avatar.sprite} brand={primaryBrand} size="md" />
+                  <IdolAvatar name={avatar.label} sprite={avatar.sprite} brand={primaryTheme} size="md" />
                 ) : (
                   <div
                     style={{ backgroundColor: primaryPalette.solid, color: primaryPalette.onSolid }}
@@ -235,13 +286,19 @@ export function PeopleDirectoryView({
 
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#7a86a1]">
                     <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                      {p.brands.slice(0, 3).map(b => (
-                        <BrandBadge key={b} brand={b} label={BRAND_META[b].shortLabel} variant="inline" />
-                      ))}
-                      {p.brands.length > 3 && (
-                        <span className="font-mono-data text-[11px] font-bold text-[#7a86a1]">
-                          +{p.brands.length - 3}
-                        </span>
+                      {cardAgencies ? (
+                        cardAgencies.map(a => <AgencyBadge key={a} agency={a} variant="inline" />)
+                      ) : (
+                        <>
+                          {p.brands.slice(0, 3).map(b => (
+                            <BrandBadge key={b} brand={b} label={BRAND_META[b].shortLabel} variant="inline" />
+                          ))}
+                          {p.brands.length > 3 && (
+                            <span className="font-mono-data text-[11px] font-bold text-[#7a86a1]">
+                              +{p.brands.length - 3}
+                            </span>
+                          )}
+                        </>
                       )}
                     </span>
                     {roleItems.length > 0 && (

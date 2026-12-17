@@ -870,6 +870,91 @@ function writePeople() {
     return 'unit'
   }
 
+  const AGENCY_ORDER = ['765pro', '346pro', '315pro', '283pro', 'hatsuboshi', '876pro', '961pro']
+  const BRAND_TO_AGENCY = {
+    '765pro': '765pro',
+    million_live: '765pro',
+    cinderella_girls: '346pro',
+    sidem: '315pro',
+    shiny_colors: '283pro',
+    gakuen: 'hatsuboshi',
+    dearly_stars: '876pro',
+    va_liv: '876pro',
+  }
+  const charAgencies = new Map()
+  if (existsSync(join('data', 'character_agencies.csv'))) {
+    for (const row of readCsv('character_agencies.csv')) {
+      const ch = row.character.trim()
+      const primary = row.primary_agency.trim()
+      const others = list(row.other_agencies).map(s => s.trim()).filter(Boolean)
+      if (ch && primary) charAgencies.set(ch, { primary, agencies: [primary, ...others] })
+    }
+  }
+  const vaToChars = new Map()
+  function linkVaChar(va, ch) {
+    if (!va || !ch) return
+    if (!vaToChars.has(va)) vaToChars.set(va, [])
+    const arr = vaToChars.get(va)
+    if (!arr.includes(ch)) arr.push(ch)
+  }
+  for (const [ch, va] of Object.entries(roster.roles || {})) {
+    for (const v of Array.isArray(va) ? va : [va]) linkVaChar(v, ch)
+  }
+  for (const [ch, cut] of Object.entries(roster.recast_cutoffs || {})) {
+    for (const v of [cut.before, cut.after].flat()) linkVaChar(v, ch)
+  }
+  const CROSS_AGENCY_UNITS = new Set([
+    'THE IDOLM@STER FIVE STARS!!!!!',
+    'THE IDOLM@STER BRILLIANT STARS',
+    'Project LUMINOUS',
+  ])
+  const EXPLICIT_UNIT_AGENCY = {
+    シンデレラガールズ: '346pro',
+    '765PRO ALLSTARS': '765pro',
+    MILLIONSTARS: '765pro',
+    'vα-liv': '876pro',
+  }
+  function resolveAgencies(name, artistKind, characters, personBrands) {
+    if (charAgencies.has(name)) {
+      const { primary, agencies } = charAgencies.get(name)
+      return { primaryAgency: primary, agencies }
+    }
+    if (artistKind === 'unit') {
+      if (CROSS_AGENCY_UNITS.has(name)) return null
+      if (EXPLICIT_UNIT_AGENCY[name]) {
+        const ag = EXPLICIT_UNIT_AGENCY[name]
+        return { primaryAgency: ag, agencies: [ag] }
+      }
+      if (/^音無小鳥\b/.test(name)) return { primaryAgency: '765pro', agencies: ['765pro'] }
+      const members = roster.fixed_units?.[name]
+      if (Array.isArray(members) && members.length) {
+        const resolved = members.map(m => charAgencies.get(m)).filter(Boolean)
+        const primaries = [...new Set(resolved.map(r => r.primary))]
+        if (primaries.length === 1) {
+          const primary = primaries[0]
+          const allSet = new Set(resolved.flatMap(r => r.agencies))
+          const ordered = [primary, ...AGENCY_ORDER.filter(a => a !== primary && allSet.has(a))]
+          return { primaryAgency: primary, agencies: ordered }
+        }
+        return null
+      }
+      const mapped = [...new Set(personBrands.filter(b => b !== 'cross_brand').map(b => BRAND_TO_AGENCY[b]).filter(Boolean))]
+      if (mapped.length === 1) return { primaryAgency: mapped[0], agencies: [mapped[0]] }
+      return null
+    }
+    const linkedChars = vaToChars.get(name) || characters
+    if (linkedChars.length) {
+      const resolved = linkedChars.map(c => charAgencies.get(c)).filter(Boolean)
+      if (resolved.length) {
+        const primary = resolved[0].primary
+        const allSet = new Set(resolved.flatMap(r => r.agencies))
+        const ordered = [primary, ...AGENCY_ORDER.filter(a => a !== primary && allSet.has(a))]
+        return { primaryAgency: primary, agencies: ordered }
+      }
+    }
+    return null
+  }
+
   for (const name of [...byName.keys()].sort()) {
     const { tracks, releaseOnly } = byName.get(name)
     tracks.sort((a, b) => newest(a, b) || a.disc - b.disc || (a.number ?? Infinity) - (b.number ?? Infinity))
@@ -888,10 +973,13 @@ function writePeople() {
       if (count || albums) roleCounts[role]++
     }
     const artistKind = (roles.artist || releaseOnlyRoles.artist) ? classifyArtistKind(name, characters) : undefined
+    const personBrands = BRAND_ORDER.filter(b => all.some(c => c.brand === b))
+    const agencyInfo = resolveAgencies(name, artistKind, characters, personBrands)
     const songCount = uniqueSongs(main)
     const index = createHash('sha256').update(name).digest()[0] % 32
     const summary = {
-      name, bucket: bucketName(index), brands: BRAND_ORDER.filter(b => all.some(c => c.brand === b)),
+      name, bucket: bucketName(index), brands: personBrands,
+      ...(agencyInfo && agencyInfo),
       ...(artistKind && { artistKind }),
       ...(characters.length && { characters }), roles, ...(releaseOnly.length && { releaseOnlyRoles }),
       songCount, trackCount: main.length, totalTrackCount: tracks.length, releaseOnlyCount: releaseOnly.length,

@@ -1,5 +1,6 @@
-import type { BrandKey } from "../core/types"
-import { getBrandPalette } from "./brand-theme"
+import { AGENCY_META } from "../core/normalize"
+import type { AgencyKey, BrandKey } from "../core/types"
+import { agencyBrandTheme, getBrandPalette, type BrandThemeKey } from "./brand-theme"
 
 /** Exported for backward compatibility with external consumers (e.g. music-upload-service). */
 export const BRAND_ACCENT_DOT: Record<BrandKey, string> = {
@@ -15,7 +16,7 @@ export const BRAND_ACCENT_DOT: Record<BrandKey, string> = {
 }
 
 export interface BrandBadgeProps {
-  brand: BrandKey
+  brand: BrandThemeKey
   label: string
   variant?: "tint" | "solid" | "inline"
   className?: string
@@ -60,6 +61,27 @@ export function BrandBadge({ brand, label, variant = "tint", className = "" }: B
       />
       {label}
     </span>
+  )
+}
+
+export function AgencyBadge({
+  agency,
+  label,
+  variant = "inline",
+  className = "",
+}: {
+  agency: AgencyKey
+  label?: string
+  variant?: "tint" | "solid" | "inline"
+  className?: string
+}) {
+  return (
+    <BrandBadge
+      brand={agencyBrandTheme(agency)}
+      label={label ?? AGENCY_META[agency].shortLabel}
+      variant={variant}
+      className={className}
+    />
   )
 }
 

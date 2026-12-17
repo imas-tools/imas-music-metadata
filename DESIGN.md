@@ -283,6 +283,7 @@ spacing:
   - `inline`（密集列表与元信息行首选）：6px `--brand-solid` 实色圆点 + `--brand-on-tint` 粗体字，**无圆角底色、无边框**，用于曲目行、发行列表、版本收录行、人物卡片与最近更新，保持企划色辨识度且彻底消除胶囊拼凑噪音。
   - `solid`（强调型，仅用于系列分栏头等页面级主锚点）：背景 `--brand-solid`，文字 `--brand-on-solid`，字重 `800`。
   - `tint`（克制胶囊，兼容外部消费方与独立筛选场景）：背景 `--brand-tint`，文字 `--brand-on-tint`，1px 边框 `--brand-border`，带 6px 实色圆点。
+- **事务所标识（`AgencyBadge` / `AgencyPillBar`）**：人物索引中角色、组合与声优的归属事务所（`765PRO`、`346PRO`、`315PRO`、`283PRO`、`初星学園`、`876PRO`、`961PRO`）统一通过 `AGENCY_TO_BRAND_THEME` 复用 §2.3 已校准色板（`961PRO` 映射至 `Stage Ink #1B2130`），不额外自造色值。
 - **`CreditChip` 两种变体**：
   - `inline`（曲目列表与版本详情默认）：无边框、无胶囊填充的可点击内联人名（可配 `IdolAvatar size="xs"`），Hover 呈现 `--brand-tint` 微底与下划线，避免多歌手/多词曲人场景出现大面积胶囊墙。
   - `pill`（兼容独立标签场景）：`rounded-full` 浅底胶囊。

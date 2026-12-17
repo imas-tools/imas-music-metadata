@@ -1,4 +1,4 @@
-import type { BrandKey, MediaType, SongVariantKind } from "./types"
+import type { AgencyKey, BrandKey, MediaType, SongVariantKind } from "./types"
 
 export const BRAND_META: Record<BrandKey, { label: string; shortLabel: string }> = {
   "765pro": { label: "765PRO ALLSTARS", shortLabel: "本家" },
@@ -22,6 +22,26 @@ export const BRAND_ORDER: BrandKey[] = [
   "va_liv",
   "dearly_stars",
   "cross_brand",
+]
+
+export const AGENCY_META: Record<AgencyKey, { label: string; shortLabel: string }> = {
+  "765pro": { label: "765プロダクション", shortLabel: "765PRO" },
+  "346pro": { label: "346プロダクション", shortLabel: "346PRO" },
+  "315pro": { label: "315プロダクション", shortLabel: "315PRO" },
+  "283pro": { label: "283プロダクション", shortLabel: "283PRO" },
+  hatsuboshi: { label: "初星学園", shortLabel: "初星学園" },
+  "876pro": { label: "876プロダクション", shortLabel: "876PRO" },
+  "961pro": { label: "961プロダクション", shortLabel: "961PRO" },
+}
+
+export const AGENCY_ORDER: AgencyKey[] = [
+  "765pro",
+  "346pro",
+  "315pro",
+  "283pro",
+  "hatsuboshi",
+  "876pro",
+  "961pro",
 ]
 
 export const CATALOG_RE =

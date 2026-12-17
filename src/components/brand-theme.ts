@@ -1,7 +1,24 @@
 import type { CSSProperties } from "react"
-import type { BrandKey } from "../core/types"
+import type { AgencyKey, BrandKey } from "../core/types"
 
 export type BrandThemeKey = BrandKey | "all"
+export type AgencyThemeKey = AgencyKey | "all"
+
+/** Map canonical agencies onto calibrated DESIGN.md §2.3 palettes (961PRO uses Stage Ink). */
+export const AGENCY_TO_BRAND_THEME: Record<AgencyKey, BrandThemeKey> = {
+  "765pro": "765pro",
+  "346pro": "cinderella_girls",
+  "315pro": "sidem",
+  "283pro": "shiny_colors",
+  hatsuboshi: "gakuen",
+  "876pro": "dearly_stars",
+  "961pro": "all",
+}
+
+export function agencyBrandTheme(agency: AgencyThemeKey | undefined | null): BrandThemeKey {
+  if (!agency || agency === "all") return "all"
+  return AGENCY_TO_BRAND_THEME[agency] ?? "all"
+}
 
 export interface BrandPalette {
   key: BrandThemeKey

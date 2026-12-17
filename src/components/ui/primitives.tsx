@@ -11,8 +11,15 @@ import {
   type ReactNode,
 } from "react"
 import { Check, ChevronDown, Search } from "lucide-react"
-import { BRAND_META, type BrandKey } from "../../core"
-import { BRAND_PRISM_COLORS, brandCssVars, getBrandPalette, type BrandThemeKey } from "../brand-theme"
+import { AGENCY_META, BRAND_META, type AgencyKey, type BrandKey } from "../../core"
+import {
+  agencyBrandTheme,
+  BRAND_PRISM_COLORS,
+  brandCssVars,
+  getBrandPalette,
+  type AgencyThemeKey,
+  type BrandThemeKey,
+} from "../brand-theme"
 
 /** 5px 6-color brand prism bar (DESIGN.md §2.2) */
 export function BrandPrismBar({ className = "h-[5px]" }: { className?: string }) {
@@ -129,6 +136,71 @@ export function BrandPillBar({
     >
       {items.map(item => {
         const p = getBrandPalette(item.key)
+        const active = value === item.key
+        return (
+          <button
+            key={item.key}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(item.key)}
+            style={
+              (active
+                ? { backgroundColor: p.solid, color: p.onSolid, borderColor: p.solid, "--hover-b": p.solid }
+                : { backgroundColor: "#ffffff", color: "#1b2130", borderColor: "#d7dfee", "--hover-b": p.solid }) as CSSProperties
+            }
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-1.5 text-xs font-bold transition duration-150 hover:border-[var(--hover-b)] active:scale-[0.98] sm:text-[13px]"
+          >
+            <span
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: active ? p.onSolid : p.solid }}
+              aria-hidden="true"
+            />
+            <span>{item.label}</span>
+            {item.count != null && (
+              <span className="font-mono-data text-[11px] font-bold opacity-80">{item.count}</span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * Compact agency pill bar for People directory affiliation filter (765PRO / 346PRO / 315PRO / 283PRO / 初星学園 / 876PRO / 961PRO).
+ */
+export function AgencyPillBar({
+  agencies,
+  value,
+  onChange,
+  totalCount,
+  counts,
+  allLabel = "全部事务所",
+}: {
+  agencies: AgencyKey[]
+  value: AgencyThemeKey
+  onChange: (agency: AgencyThemeKey) => void
+  totalCount?: number
+  counts?: Partial<Record<AgencyKey, number>>
+  allLabel?: string
+}) {
+  const items: Array<{ key: AgencyThemeKey; label: string; count?: number }> = [
+    { key: "all", label: allLabel, count: totalCount },
+    ...agencies.map(key => ({
+      key,
+      label: AGENCY_META[key].shortLabel,
+      count: counts?.[key],
+    })),
+  ]
+
+  return (
+    <div
+      role="group"
+      aria-label="事务所筛选"
+      className="-mx-3 flex flex-nowrap gap-1.5 overflow-x-auto px-3 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
+    >
+      {items.map(item => {
+        const p = getBrandPalette(agencyBrandTheme(item.key))
         const active = value === item.key
         return (
           <button

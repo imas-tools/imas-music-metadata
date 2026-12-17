@@ -9,6 +9,15 @@ export type BrandKey =
   | "va_liv"
   | "cross_brand"
 
+export type AgencyKey =
+  | "765pro"
+  | "346pro"
+  | "315pro"
+  | "283pro"
+  | "hatsuboshi"
+  | "876pro"
+  | "961pro"
+
 export type MediaType = "CD" | "Digital" | "Blu-ray" | "DVD" | "Other"
 
 export type SongVariantKind =
@@ -113,6 +122,8 @@ export interface PersonSummary {
   name: string
   bucket: string
   brands: BrandKey[]
+  primaryAgency?: AgencyKey
+  agencies?: AgencyKey[]
   artistKind?: ArtistKind
   characters?: string[]
   roles: Partial<Record<PersonRole, number>>

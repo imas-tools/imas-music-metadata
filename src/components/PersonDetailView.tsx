@@ -2,12 +2,12 @@
 
 import { useState, type ReactNode } from "react"
 import { ChevronDown, ChevronUp } from "lucide-react"
-import { BRAND_META, VARIANT_KIND_ORDER, normText, type PersonDetail, type PersonReleaseOnlyCredit, type PersonTrackCredit } from "../core"
+import { AGENCY_META, BRAND_META, VARIANT_KIND_ORDER, normText, type PersonDetail, type PersonReleaseOnlyCredit, type PersonTrackCredit } from "../core"
 import { BrandBadge, formatJpDate } from "./BrandBadge"
 import { CoverImage } from "./CoverImage"
 import { IdolAvatar, resolvePersonAvatar } from "./IdolAvatar"
 import { labels, PeopleFilters, personHref, roles, RoleTabs, type BrandFilter, type RoleFilter } from "./PeopleControls"
-import { brandCssVars, getBrandPalette, type BrandThemeKey } from "./brand-theme"
+import { agencyBrandTheme, brandCssVars, getBrandPalette, type BrandThemeKey } from "./brand-theme"
 import type { AvatarResolver, CoverUrlResolver, NavigationAdapter } from "./types"
 import { ActionButton, EmptyState, FilterSwitchPill, SegmentedControl, StageBanner, SurfacePanel } from "./ui/primitives"
 
@@ -325,7 +325,10 @@ export function PersonDetailView({
   const [optional, setOptional] = useState(false)
   const [grouped, setGrouped] = useState(true)
 
-  const primaryBrand: BrandThemeKey = brand !== "all" ? brand : detail.brands[0] ?? "all"
+  const defaultTheme: BrandThemeKey = detail.primaryAgency
+    ? agencyBrandTheme(detail.primaryAgency)
+    : detail.brands[0] ?? "all"
+  const primaryBrand: BrandThemeKey = brand !== "all" ? brand : defaultTheme
   const p = getBrandPalette(primaryBrand)
   const heroAvatar = resolvePersonAvatar(avatarResolver, detail.name, detail.characters, primaryBrand)
 
@@ -472,10 +475,16 @@ export function PersonDetailView({
                 />
               )}
               <div className="min-w-0 space-y-1">
-                {detail.brands.length > 0 && (
+                {detail.agencies && detail.agencies.length > 0 ? (
                   <p className="text-xs font-extrabold tracking-wide opacity-85">
-                    {detail.brands.map(b => BRAND_META[b].label).join(" · ")}
+                    {detail.agencies.map(a => AGENCY_META[a].label).join(" · ")}
                   </p>
+                ) : (
+                  detail.brands.length > 0 && (
+                    <p className="text-xs font-extrabold tracking-wide opacity-85">
+                      {detail.brands.map(b => BRAND_META[b].label).join(" · ")}
+                    </p>
+                  )
                 )}
                 <h2 className="font-display text-xl leading-snug font-black tracking-tight sm:text-3xl">
                   {detail.name}
