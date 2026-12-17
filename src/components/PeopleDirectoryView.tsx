@@ -65,33 +65,19 @@ export function PeopleDirectoryView({
       )
   }, [index, role, brand, q])
 
-  const activePalette = getBrandPalette(brand)
-
   return (
     <section data-brand={brand} style={brandCssVars(brand)} className="space-y-3.5 sm:space-y-4">
       <StageBanner brand={brand} compact>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h2 className="font-display text-xl font-black tracking-tight sm:text-2xl">
-              {brand === "all" ? "人物与创作者索引" : `${BRAND_META[brand].shortLabel} 人物索引`}
-            </h2>
-            <span className="font-mono-data text-[11px] font-bold tracking-[0.08em] uppercase opacity-80">
-              {activePalette.jpSubtitle}
-            </span>
-          </div>
-          <div className="w-full lg:max-w-md">
-            <SearchInput
-              variant="banner"
-              value={q}
-              onChange={s => {
-                setQ(s)
-                sync("q", s)
-              }}
-              ariaLabel="搜索人物或配音角色"
-              placeholder="搜索偶像、声优、角色或词曲编作者"
-            />
-          </div>
-        </div>
+        <SearchInput
+          variant="banner"
+          value={q}
+          onChange={s => {
+            setQ(s)
+            sync("q", s)
+          }}
+          ariaLabel="搜索人物或配音角色"
+          placeholder="搜索偶像、声优、角色或词曲编作者"
+        />
       </StageBanner>
 
       <RoleTabs

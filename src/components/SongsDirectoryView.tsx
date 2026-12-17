@@ -90,33 +90,19 @@ export function SongsDirectoryView({
       .sort((a, b) => compareSongs(a, b, sort))
   }, [index, haystack, brand, multiOnly, q, sort])
 
-  const activePalette = getBrandPalette(brand)
-
   return (
     <section data-brand={brand} style={brandCssVars(brand)} className="space-y-3.5 sm:space-y-4">
       <StageBanner brand={brand} compact>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h2 className="font-display text-xl font-black tracking-tight sm:text-2xl">
-              {brand === "all" ? "全企划曲目索引" : `${BRAND_META[brand].shortLabel} 曲目索引`}
-            </h2>
-            <span className="font-mono-data text-[11px] font-bold tracking-[0.08em] uppercase opacity-80">
-              {activePalette.jpSubtitle}
-            </span>
-          </div>
-          <div className="w-full lg:max-w-md">
-            <SearchInput
-              variant="banner"
-              value={q}
-              onChange={value => {
-                setQ(value)
-                sync("q", value || null)
-              }}
-              ariaLabel="搜索曲名或词曲编作者"
-              placeholder="搜索曲名、作词、作曲或编曲"
-            />
-          </div>
-        </div>
+        <SearchInput
+          variant="banner"
+          value={q}
+          onChange={value => {
+            setQ(value)
+            sync("q", value || null)
+          }}
+          ariaLabel="搜索曲名或词曲编作者"
+          placeholder="搜索曲名、作词、作曲或编曲"
+        />
       </StageBanner>
 
       <BrandPillBar

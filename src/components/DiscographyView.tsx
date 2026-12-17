@@ -395,26 +395,14 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
         renderCount={key => ext.renderBrandStats?.(key)}
       />
 
-      {/* 02 Compact single-layer Stage Banner directly on canvas */}
+      {/* 02 Compact single-layer brand search banner directly on canvas */}
       <StageBanner brand={brand} compact>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h2 className="font-display text-xl font-black tracking-tight sm:text-2xl">
-              {brand === "all" ? "全企划唱片舞台" : `${BRAND_META[brand].shortLabel} 发行目录`}
-            </h2>
-            <span className="font-mono-data text-[11px] font-bold tracking-[0.08em] uppercase opacity-80">
-              {activePalette.jpSubtitle}
-            </span>
-          </div>
-          <div className="w-full lg:max-w-md">
-            <SearchInput
-              variant="banner"
-              value={q}
-              onChange={value => update({ q: value })}
-              placeholder="搜索标题、系列、品番、歌手、声优或创作者"
-            />
-          </div>
-        </div>
+        <SearchInput
+          variant="banner"
+          value={q}
+          onChange={value => update({ q: value })}
+          placeholder="搜索标题、系列、品番、歌手、声优或创作者"
+        />
       </StageBanner>
 
       {/* 03 Compact Filter Bar directly on canvas */}

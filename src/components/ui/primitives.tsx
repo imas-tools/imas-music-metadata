@@ -184,7 +184,7 @@ export function StageBanner({
         color: p.onSolid,
       }}
       className={`relative overflow-hidden rounded-[16px] transition-colors duration-200 sm:rounded-[22px] ${
-        compact ? "px-3.5 py-3 sm:px-6 sm:py-4" : "px-4 py-3.5 sm:px-7 sm:py-5"
+        compact ? "p-2.5 sm:px-4 sm:py-3" : "px-4 py-3.5 sm:px-7 sm:py-5"
       } ${className}`}
     >
       <div
