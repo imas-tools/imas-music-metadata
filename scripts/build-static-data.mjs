@@ -374,7 +374,8 @@ function slimRelease({ coverImageUrl, url, canonicalKey, label, source, contentU
 }
 
 async function buildAtlas(sharp, paths) {
-  const cell = 180
+  const cell = Number(process.env.COVER_ATLAS_CELL) || 180
+  const quality = Number(process.env.COVER_ATLAS_QUALITY) || 70
   const sheets = []
   const entries = Object.create(null)
   const media = ['CD', 'Digital', 'Other', 'Blu-ray', 'DVD']
@@ -397,9 +398,13 @@ async function buildAtlas(sharp, paths) {
       entries[slug] = [index, col, row]
       const file = paths.get(slug)
       const meta = await sharp(file).metadata()
-      const ratio = meta.width && meta.height ? meta.width / meta.height : 1
+      const swapped = meta.orientation >= 5 && meta.orientation <= 8
+      const width = swapped ? meta.height : meta.width
+      const height = swapped ? meta.width : meta.height
+      const ratio = width && height ? width / height : 1
       const nonSquare = ratio < 0.85 || ratio > 1.18
       const input = await sharp(file)
+        .rotate()
         .resize(
           cell,
           cell,
@@ -412,7 +417,7 @@ async function buildAtlas(sharp, paths) {
       return { input, left: col * cell, top: row * cell }
     }))
     await sharp({ create: { width: 5 * cell, height: rows * cell, channels: 4, background: 'transparent' } })
-      .composite(layers).webp({ quality: 70 }).toFile(join('public', url))
+      .composite(layers).webp({ quality }).toFile(join('public', url))
     sheets.push({ url, cols: 5, rows })
   }
   return { version: 2, sheets, entries }
@@ -421,35 +426,56 @@ async function buildAtlas(sharp, paths) {
 async function thumbnails() {
   const atlas = process.env.COVER_ATLAS === '1'
   const { default: sharp } = await import('sharp')
-  mkdirSync('.cover-cache', { recursive: true })
+  const rawDir = join('.cover-cache', 'raw')
+  mkdirSync(rawDir, { recursive: true })
   const pending = releases.filter(r => r.coverImageUrl).values()
   const paths = new Map()
   const refreshCovers = process.env.REFRESH_COVERS === '1'
   const coverMaxDim = Number(process.env.COVER_MAX_DIM) || 360
+  const coverQuality = Number(process.env.COVER_QUALITY) || 80
   async function worker() {
     for (const { slug, coverImageUrl } of pending) {
       const safe = /^[a-z0-9_-]{1,180}$/i.test(slug) ? slug :
         'cover.' + createHash('sha256').update(slug).digest('hex')
       const file = safe + '.webp'
-      const cache = join('.cover-cache', file)
+      const rawCache = join(rawDir, safe)
+      const legacyCache = join('.cover-cache', file)
       try {
-        if (refreshCovers || !existsSync(cache)) {
-          const response = await fetch(coverImageUrl, {
-            headers: { 'User-Agent': 'imas-music-metadata/1.0' },
-            signal: AbortSignal.timeout(35000),
-          })
-          if (!response.ok) throw Error('HTTP ' + response.status)
-          const bytes = await response.arrayBuffer()
-          await sharp(Buffer.from(bytes))
-            .resize(coverMaxDim, coverMaxDim, { fit: 'inside', withoutEnlargement: true })
-            .webp({ quality: 80 })
-            .toFile(cache)
+        let source = rawCache
+        if (refreshCovers || !existsSync(rawCache)) {
+          try {
+            const response = await fetch(coverImageUrl, {
+              headers: { 'User-Agent': 'imas-music-metadata/1.0' },
+              signal: AbortSignal.timeout(35000),
+            })
+            if (!response.ok) throw Error('HTTP ' + response.status)
+            const bytes = Buffer.from(await response.arrayBuffer())
+            await sharp(bytes).metadata()
+            writeFileSync(rawCache, bytes)
+          } catch (error) {
+            if (existsSync(rawCache)) {
+              console.warn(slug, error.message, '(using cached raw cover)')
+            } else if (existsSync(legacyCache)) {
+              source = legacyCache
+              console.warn(slug, error.message, '(falling back to legacy webp cache)')
+            } else {
+              throw error
+            }
+          }
         }
         if (atlas) {
-          paths.set(slug, cache)
+          paths.set(slug, source)
           continue
         }
-        copyFileSync(cache, join('public/covers', file))
+        if (source === legacyCache && coverMaxDim === 360 && coverQuality === 80) {
+          copyFileSync(legacyCache, join('public/covers', file))
+        } else {
+          await sharp(source)
+            .rotate()
+            .resize(coverMaxDim, coverMaxDim, { fit: 'inside', withoutEnlargement: true })
+            .webp({ quality: coverQuality })
+            .toFile(join('public/covers', file))
+        }
         paths.set(slug, 'covers/' + file)
       } catch (error) {
         console.warn(slug, error.message)
