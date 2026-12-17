@@ -842,6 +842,34 @@ function writePeople() {
   const workKeyOf = t => t.songId || t.songKey || t.id
   const uniqueSongs = list => new Set(list.map(workKeyOf)).size
 
+  const rosterPath = join('data', 'imas_roster.json')
+  const roster = existsSync(rosterPath) ? JSON.parse(readFileSync(rosterPath, 'utf8')) : {}
+  const rosterCharacters = new Set([
+    ...Object.keys(roster.roles || {}),
+    ...Object.values(roster.role_aliases || {}),
+    'プロデューサー',
+  ])
+  const rosterUnits = new Set([
+    ...Object.keys(roster.fixed_units || {}),
+    ...Object.keys(roster.large_groups || {}),
+    ...Object.values(roster.unit_aliases || {}),
+    'THE IDOLM@STER CINDERELLA GIRLS',
+    '*(Asterisk)',
+    'V.A.',
+  ])
+  const rosterVAs = new Set([
+    ...Object.values(roster.roles || {}).flatMap(v => Array.isArray(v) ? v : [v]),
+    ...Object.values(roster.va_aliases || {}),
+    ...Object.values(roster.recast_cutoffs || {}).flatMap(c => [c.before, c.after].flat().filter(Boolean)),
+    '星街すいせい',
+  ])
+  function classifyArtistKind(name, characters) {
+    if (rosterCharacters.has(name)) return 'character'
+    if (rosterUnits.has(name) || /\bfeaturing\b|\bfeat\./i.test(name)) return 'unit'
+    if (rosterVAs.has(name) || characters.length > 0) return 'person'
+    return 'unit'
+  }
+
   for (const name of [...byName.keys()].sort()) {
     const { tracks, releaseOnly } = byName.get(name)
     tracks.sort((a, b) => newest(a, b) || a.disc - b.disc || (a.number ?? Infinity) - (b.number ?? Infinity))
@@ -859,10 +887,12 @@ function writePeople() {
       if (albums) releaseOnlyRoles[role] = albums
       if (count || albums) roleCounts[role]++
     }
+    const artistKind = (roles.artist || releaseOnlyRoles.artist) ? classifyArtistKind(name, characters) : undefined
     const songCount = uniqueSongs(main)
     const index = createHash('sha256').update(name).digest()[0] % 32
     const summary = {
       name, bucket: bucketName(index), brands: BRAND_ORDER.filter(b => all.some(c => c.brand === b)),
+      ...(artistKind && { artistKind }),
       ...(characters.length && { characters }), roles, ...(releaseOnly.length && { releaseOnlyRoles }),
       songCount, trackCount: main.length, totalTrackCount: tracks.length, releaseOnlyCount: releaseOnly.length,
     }

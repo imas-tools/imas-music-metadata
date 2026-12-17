@@ -645,7 +645,7 @@ export function SegmentedControl<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(opt.value)}
             style={active ? { backgroundColor: solid, color: onSolid } : undefined}
-            className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-[10px] px-3 text-xs font-bold transition duration-150 sm:text-[13px] ${
+            className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-[10px] px-3 text-xs font-bold whitespace-nowrap transition duration-150 sm:text-[13px] ${
               active ? "shadow-xs" : "text-[#55607a] hover:text-[#1b2130]"
             }`}
           >

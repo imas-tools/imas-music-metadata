@@ -106,12 +106,14 @@ export interface CatalogIndexData {
 }
 
 export type PersonRole = "artist" | "performer" | "lyricist" | "composer" | "arranger"
+export type ArtistKind = "character" | "unit" | "person"
 type AlbumRole = Extract<PersonRole, "artist" | "performer">
 
 export interface PersonSummary {
   name: string
   bucket: string
   brands: BrandKey[]
+  artistKind?: ArtistKind
   characters?: string[]
   roles: Partial<Record<PersonRole, number>>
   releaseOnlyRoles?: Partial<Record<AlbumRole, number>>

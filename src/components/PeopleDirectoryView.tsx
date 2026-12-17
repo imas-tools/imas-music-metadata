@@ -4,10 +4,20 @@ import { useEffect, useMemo, useState } from "react"
 import { BRAND_META, BRAND_ORDER, normText, type PeopleIndexData, type PersonSummary } from "../core"
 import { BrandBadge } from "./BrandBadge"
 import { IdolAvatar, resolvePersonAvatar } from "./IdolAvatar"
-import { labels, personHref, roles, RoleTabs, type BrandFilter, type RoleFilter } from "./PeopleControls"
+import {
+  artistKindLabels,
+  artistKinds,
+  labels,
+  personHref,
+  roles,
+  RoleTabs,
+  type ArtistKindFilter,
+  type BrandFilter,
+  type RoleFilter,
+} from "./PeopleControls"
 import { brandCssVars, getBrandPalette, type BrandThemeKey } from "./brand-theme"
 import type { AvatarResolver, NavigationAdapter } from "./types"
-import { ActionButton, BrandPillBar, EmptyState, SearchInput, StageBanner } from "./ui/primitives"
+import { ActionButton, BrandPillBar, EmptyState, SearchInput, SegmentedControl, StageBanner } from "./ui/primitives"
 
 function count(p: PersonSummary, role: RoleFilter) {
   if (role === "all") return (p.songCount ?? p.trackCount) + p.releaseOnlyCount
@@ -35,6 +45,9 @@ export function PeopleDirectoryView({
 }) {
   const get = navigation.getSearchParam
   const [role, setRole] = useState<RoleFilter>(() => roles.find(r => r === get?.("role")) ?? "all")
+  const [artistKind, setArtistKind] = useState<ArtistKindFilter>(() =>
+    artistKinds.find(k => k === get?.("kind")) ?? "all",
+  )
   const [brand, setBrand] = useState<BrandFilter>(() => BRAND_ORDER.find(b => b === get?.("brand")) ?? "all")
   const [q, setQ] = useState(() => get?.("q") ?? "")
   const [limit, setLimit] = useState(120)
@@ -48,11 +61,25 @@ export function PeopleDirectoryView({
     navigation.replaceQuery?.({ [key]: !value || (key !== "q" && value === "all") ? null : value })
   }
 
+  const hasArtistKinds = useMemo(() => index.people.some(p => p.artistKind), [index])
+
+  const artistKindCounts = useMemo(() => {
+    const counts: Record<ArtistKindFilter, number> = { all: 0, character: 0, unit: 0, person: 0 }
+    for (const p of index.people) {
+      if (!count(p, "artist")) continue
+      if (brand !== "all" && !p.brands.includes(brand)) continue
+      counts.all++
+      if (p.artistKind) counts[p.artistKind]++
+    }
+    return counts
+  }, [index, brand])
+
   const people = useMemo(() => {
     const words = q.trim().split(/\s+/).map(normText).filter(Boolean)
     return index.people
       .filter(p => {
         if ((role !== "all" && !count(p, role)) || (brand !== "all" && !p.brands.includes(brand))) return false
+        if (role === "artist" && artistKind !== "all" && p.artistKind !== artistKind) return false
         if (!words.length) return true
         const haystack = [p.name, ...(p.characters ?? [])].map(normText).join(" ")
         return words.every(word => haystack.includes(word))
@@ -63,7 +90,7 @@ export function PeopleDirectoryView({
           count(b, "all") - count(a, "all") ||
           (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
       )
-  }, [index, role, brand, q])
+  }, [index, role, artistKind, brand, q])
 
   return (
     <section data-brand={brand} style={brandCssVars(brand)} className="space-y-3.5 sm:space-y-4">
@@ -86,9 +113,38 @@ export function PeopleDirectoryView({
         counts={{ all: index.totalPeople, ...index.roleCounts }}
         onChange={r => {
           setRole(r)
-          sync("role", r)
+          if (r !== "artist" && artistKind !== "all") {
+            setArtistKind("all")
+            setLimit(120)
+            navigation.replaceQuery?.({ role: r === "all" ? null : r, kind: null })
+          } else {
+            sync("role", r)
+          }
         }}
       />
+
+      {role === "artist" && hasArtistKinds && (
+        <div className="-mx-3 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+          <SegmentedControl<ArtistKindFilter>
+            brand={brand}
+            value={artistKind}
+            onChange={k => {
+              setArtistKind(k)
+              sync("kind", k)
+            }}
+            options={(["all", ...artistKinds] as const).map(k => ({
+              value: k,
+              ariaLabel: `演唱分类：${artistKindLabels[k]}`,
+              label: (
+                <>
+                  <span>{artistKindLabels[k]}</span>
+                  <span className="font-mono-data text-[11px] opacity-80">{artistKindCounts[k]}</span>
+                </>
+              ),
+            }))}
+          />
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <BrandPillBar
@@ -115,9 +171,10 @@ export function PeopleDirectoryView({
               brand={brand}
               onClick={() => {
                 setRole("all")
+                setArtistKind("all")
                 setBrand("all")
                 setQ("")
-                navigation.replaceQuery?.({ role: null, brand: null, q: null })
+                navigation.replaceQuery?.({ role: null, kind: null, brand: null, q: null })
               }}
             >
               重置筛选

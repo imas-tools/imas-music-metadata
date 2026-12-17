@@ -1,13 +1,21 @@
 'use client'
 
-import type { BrandKey, PersonRole } from "../core"
+import type { ArtistKind, BrandKey, PersonRole } from "../core"
 import type { NavigationAdapter } from "./types"
 import { BrandPillBar, SearchInput } from "./ui/primitives"
 import { getBrandPalette, type BrandThemeKey } from "./brand-theme"
 
-export const labels = { all: "全部", artist: "偶像 / 组合", performer: "声优", lyricist: "作词", composer: "作曲", arranger: "编曲" }
+export const labels = { all: "全部", artist: "演唱", performer: "声优", lyricist: "作词", composer: "作曲", arranger: "编曲" }
 export const roles: PersonRole[] = ["artist", "performer", "lyricist", "composer", "arranger"]
 export type RoleFilter = PersonRole | "all"
+export const artistKinds: ArtistKind[] = ["character", "unit", "person"]
+export type ArtistKindFilter = ArtistKind | "all"
+export const artistKindLabels: Record<ArtistKindFilter, string> = {
+  all: "全部",
+  character: "角色",
+  unit: "组合",
+  person: "本人",
+}
 export type BrandFilter = BrandKey | "all"
 
 export const pill = "inline-flex items-center rounded-full bg-[#eef2f9] px-2.5 py-0.5 text-xs font-bold text-[#55607a]"
