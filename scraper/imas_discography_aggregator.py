@@ -659,12 +659,19 @@ class ColumbiaScraper(BaseScraper):
     )
 
     @staticmethod
-    def _classify_brand(title: str, series: str) -> str:
+    def _classify_brand(title: str, series: str, url: str = "") -> str:
+        url_low = (url or "").lower()
+        if "/cinderella/" in url_low:
+            return "cinderella_girls"
+        if "/ds/" in url_low:
+            return "dearly_stars"
         combined = f"{title} {series}".upper()
         if any(k in combined for k in ("CINDERELLA", "シンデレラ", "STARLIGHT", "U149")):
             return "cinderella_girls"
         if any(k in combined for k in ("DEARLY STARS", "DREAM SYMPHONY", "876")):
             return "dearly_stars"
+        if "765PRO ALLSTARS盤" in combined:
+            return "765pro"
         if any(k in combined for k in ("STARLIT SEASON", "IDOL WORLD", "FIVE STARS", "BRILLIANT STARS", "20TH ANNIVERSARY")):
             return "cross_brand"
         return "765pro"
@@ -847,7 +854,7 @@ class ColumbiaScraper(BaseScraper):
                 rel_url = f"{url}#{cats[0]}" if idx > 0 and cats else url
                 releases.append(
                     Release(
-                        brand=self._classify_brand(title, series_hint),
+                        brand=self._classify_brand(title, series_hint, rel_url),
                         label=self.default_label,
                         source=self.source_name,
                         url=rel_url,
@@ -914,7 +921,7 @@ class ColumbiaScraper(BaseScraper):
         cover_url = await self._resolve_single_cover(soup, url, catalogs, html)
         return [
             Release(
-                brand=self._classify_brand(title, series_hint),
+                brand=self._classify_brand(title, series_hint, url),
                 label=self.default_label,
                 source=self.source_name,
                 url=url,
@@ -1432,8 +1439,24 @@ def merge_releases(releases: list[Release]) -> list[Release]:
     by_title: dict[tuple[str, str, str], Release] = {}
     merged: list[Release] = []
 
+    authoritative_brand_sources = {
+        "cinderella_portal",
+        "million_live_lantis",
+        "sidem_lantis",
+        "shiny_colors_lantis",
+        "gakuen_label",
+        "va_liv_portal",
+    }
+
     def merge_into(dst: Release, src: Release) -> None:
         dst.title = strip_edition_marker(dst.title)
+        if (
+            dst.source == "columbia"
+            and src.source in authoritative_brand_sources
+            and dst.brand != src.brand
+            and dst.brand != "cross_brand"
+        ):
+            dst.brand = src.brand
         if src.url and src.url != dst.url and src.url not in dst.alternate_urls:
             dst.alternate_urls.append(src.url)
         for u in src.alternate_urls:
