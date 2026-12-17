@@ -19,7 +19,7 @@ export interface SongDetailViewProps {
   renderHeaderActions?: (detail: SongDetail) => ReactNode
 }
 
-function PersonChips({
+function PersonCredits({
   label,
   names,
   navigation,
@@ -34,9 +34,9 @@ function PersonChips({
 }) {
   if (!names.length) return null
   return (
-    <div className="flex items-baseline gap-2.5">
-      <span className="font-mono-data w-9 shrink-0 text-[11px] font-bold text-[#7a86a1]">{label}</span>
-      <div className="flex min-w-0 flex-wrap gap-1.5 [overflow-wrap:anywhere]">
+    <div className="flex items-baseline gap-2">
+      <span className="font-mono-data w-8 shrink-0 text-[11px] font-bold text-[#7a86a1]">{label}</span>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 [overflow-wrap:anywhere]">
         {names.map(name => {
           const href = personHref(navigation, name)
           const sprite = avatarResolver?.(name)
@@ -44,6 +44,7 @@ function PersonChips({
             <CreditChip
               key={name}
               brand={brand}
+              variant="inline"
               leading={sprite ? <IdolAvatar name={name} sprite={sprite} brand={brand} size="xs" /> : undefined}
               href={href}
               onClick={e => navigation.onNavigate?.(href, e)}
@@ -57,7 +58,7 @@ function PersonChips({
   )
 }
 
-function VariantCard({
+function VariantSection({
   variant,
   songTitle,
   brand,
@@ -79,38 +80,44 @@ function VariantCard({
 
   const headingLabel = variant.label || VARIANT_KIND_LABEL[variant.kind]
   const kindLabel = VARIANT_KIND_LABEL[variant.kind]
-  const showKindBadge = headingLabel !== kindLabel
+  const showKindLabel = headingLabel !== kindLabel
   const p = getBrandPalette(brand)
 
+  const hasCredits = (variant.artists.length > 0 && variant.artists.length <= 12) || variant.arrangers.length > 0
+  const metaParts = [showKindLabel && kindLabel, variant.tracks.length > 1 && `${variant.tracks.length} 次收录`].filter(
+    Boolean,
+  )
+
   return (
-    <li className="space-y-3 rounded-[20px] border border-[#e6ecf6] bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+    <li className="px-3.5 py-3.5 sm:px-5 sm:py-4">
+      {/* Structured Variant Header — real typography, never a pill */}
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
           <span
-            style={
-              variant.isOptional
-                ? { backgroundColor: "#eef2f9", color: "#55607a" }
-                : { backgroundColor: p.solid, color: p.onSolid }
-            }
-            className="inline-flex items-center rounded-full px-3 py-0.5 text-xs font-extrabold"
+            style={{ backgroundColor: variant.isOptional ? "#d7dfee" : p.solid }}
+            className="h-4 w-[3px] shrink-0 rounded-full"
+            aria-hidden="true"
+          />
+          <h4
+            className={`font-display min-w-0 text-[15px] leading-snug font-black tracking-tight break-words ${
+              variant.isOptional ? "text-[#55607a]" : "text-[#1b2130]"
+            }`}
           >
             {headingLabel}
-          </span>
-          {showKindBadge && (
-            <span className="rounded-full bg-[#eef2f9] px-2.5 py-0.5 text-xs font-bold text-[#55607a]">
-              {kindLabel}
-            </span>
-          )}
-          {variant.tracks.length > 1 && (
-            <span className="font-mono-data text-xs font-bold text-[#7a86a1]">{variant.tracks.length} 次收录</span>
-          )}
+          </h4>
         </div>
+        {metaParts.length > 0 && (
+          <span className="font-mono-data shrink-0 text-[11px] font-bold text-[#7a86a1]">
+            {metaParts.join(" · ")}
+          </span>
+        )}
       </div>
 
-      {(variant.artists.length > 0 || variant.arrangers.length > 0) && (
-        <div className="space-y-2">
+      {/* Inline Attribution */}
+      {hasCredits && (
+        <div className="mt-2 space-y-1 pl-3">
           {variant.artists.length > 0 && variant.artists.length <= 12 && (
-            <PersonChips
+            <PersonCredits
               label="演唱"
               names={variant.artists}
               navigation={navigation}
@@ -119,17 +126,22 @@ function VariantCard({
             />
           )}
           {variant.arrangers.length > 0 && (
-            <PersonChips label="編曲" names={variant.arrangers} navigation={navigation} brand={brand} />
+            <PersonCredits label="編曲" names={variant.arrangers} navigation={navigation} brand={brand} />
           )}
         </div>
       )}
 
-      <ul className="divide-y divide-[#e6ecf6]">
+      {/* Release Entries — Title-first hierarchy with inline brand dot */}
+      <ul className="mt-3 divide-y divide-[#eef2f9] border-t border-[#eef2f9] pt-2.5">
         {tracks.map(t => {
           const href = navigation.getReleaseHref(t.releaseSlug)
           return (
-            <li key={t.id} className="flex items-center gap-3 py-2.5 first:pt-1 last:pb-0">
-              <div className="size-12 shrink-0 overflow-hidden rounded-[10px] bg-[#eef2f9] sm:size-14">
+            <li key={t.id} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
+              <a
+                href={href}
+                onClick={e => navigation.onNavigate?.(href, e)}
+                className="size-11 shrink-0 overflow-hidden rounded-[8px] bg-[#eef2f9] sm:size-12 sm:rounded-[10px]"
+              >
                 <CoverImage
                   slug={t.releaseSlug}
                   title={t.releaseTitle}
@@ -137,24 +149,33 @@ function VariantCard({
                   coverUrlResolver={coverUrlResolver}
                   brand={t.brand}
                 />
-              </div>
-              <div className="min-w-0 flex-1 space-y-1 text-sm">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#55607a]">
-                  <BrandBadge brand={t.brand} label={BRAND_META[t.brand].shortLabel} variant="solid" />
-                  <span className="font-mono-data font-bold">{t.mediaType}</span>
-                  <time className="font-mono-data">{formatJpDate(t.releaseDate)}</time>
-                  <span className="font-mono-data text-[#7a86a1]">
-                    D{t.disc} · {t.number ?? "—"}
-                  </span>
-                </div>
+              </a>
+              <div className="min-w-0 flex-1 space-y-1">
                 <a
                   href={href}
-                  className="font-display block font-extrabold tracking-tight text-[#1b2130] hover:underline"
+                  className="font-display block text-[13.5px] leading-snug font-extrabold tracking-tight text-[#1b2130] hover:underline sm:text-sm"
                   onClick={e => navigation.onNavigate?.(href, e)}
                 >
                   {t.releaseTitle}
                 </a>
-                {t.title !== songTitle && <p className="text-xs break-words text-[#55607a]">{t.title}</p>}
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#7a86a1]">
+                  <BrandBadge brand={t.brand} label={BRAND_META[t.brand].shortLabel} variant="inline" />
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-data font-bold text-[#55607a]">{t.mediaType}</span>
+                  {t.releaseDate && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <time className="font-mono-data">{formatJpDate(t.releaseDate)}</time>
+                    </>
+                  )}
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-data">
+                    D{t.disc}-{String(t.number ?? "—").padStart(2, "0")}
+                  </span>
+                </div>
+                {t.title !== songTitle && (
+                  <p className="text-xs leading-snug break-words text-[#7a86a1]">{t.title}</p>
+                )}
               </div>
             </li>
           )
@@ -165,7 +186,7 @@ function VariantCard({
         <button
           type="button"
           style={{ color: p.onTint }}
-          className="text-xs font-extrabold hover:underline"
+          className="mt-2.5 text-xs font-extrabold hover:underline"
           aria-expanded={expanded}
           onClick={() => setExpanded(v => !v)}
         >
@@ -198,52 +219,49 @@ export function SongDetailView({
     return showOptional || !v.isOptional
   })
 
+  const bannerMeta = [
+    detail.firstReleaseDate && `首录 ${formatJpDate(detail.firstReleaseDate)}`,
+    detail.variantCount > 1 && `${detail.variantCount} 个版本`,
+    `${detail.releaseCount} 张发行`,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+
   return (
-    <article data-brand={primaryBrand} style={brandCssVars(primaryBrand)} className="space-y-5 sm:space-y-6">
+    <article data-brand={primaryBrand} style={brandCssVars(primaryBrand)} className="space-y-4 sm:space-y-5">
       <StageBanner brand={primaryBrand}>
-        <div className="space-y-3">
+        <div className="space-y-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                {detail.brands.map(b => (
-                  <span
-                    key={b}
-                    style={{ backgroundColor: p.deco }}
-                    className="inline-flex items-center rounded-full px-3 py-1 font-extrabold"
-                  >
-                    {BRAND_META[b].label}
-                  </span>
-                ))}
-                {detail.firstReleaseDate && (
-                  <span style={{ backgroundColor: p.deco }} className="font-mono-data inline-flex rounded-full px-3 py-1 font-bold">
-                    首录 · {formatJpDate(detail.firstReleaseDate)}
-                  </span>
-                )}
-              </div>
-              <h2 className="font-display text-2xl font-black tracking-tight sm:text-3xl">{detail.title}</h2>
+            <div className="min-w-0 space-y-1.5">
+              {detail.brands.length > 0 && (
+                <p className="text-xs font-extrabold tracking-wide opacity-85">
+                  {detail.brands.map(b => BRAND_META[b].label).join(" · ")}
+                </p>
+              )}
+              <h2 className="font-display text-xl leading-snug font-black tracking-tight sm:text-3xl">
+                {detail.title}
+              </h2>
             </div>
             {renderHeaderActions?.(detail)}
           </div>
-          <div className="font-mono-data text-xs font-bold opacity-85">
-            {[detail.variantCount > 1 && `${detail.variantCount} 个版本`, `${detail.releaseCount} 张发行`]
-              .filter(Boolean)
-              .join(" · ")}
-          </div>
+          <div className="font-mono-data text-xs font-bold opacity-85">{bannerMeta}</div>
         </div>
       </StageBanner>
 
       {(detail.lyricists.length > 0 || detail.composers.length > 0 || detail.arrangers.length > 0) && (
-        <SurfacePanel className="space-y-2.5">
-          <h3 className="font-display text-base font-black tracking-tight text-[#1b2130]">词曲制作</h3>
-          <PersonChips label="作詞" names={detail.lyricists} navigation={navigation} brand={primaryBrand} />
-          <PersonChips label="作曲" names={detail.composers} navigation={navigation} brand={primaryBrand} />
-          <PersonChips label="編曲" names={detail.arrangers} navigation={navigation} brand={primaryBrand} />
+        <SurfacePanel padding="compact" className="space-y-2">
+          <h3 className="font-display text-sm font-black tracking-tight text-[#1b2130] sm:text-base">词曲制作</h3>
+          <div className="space-y-1.5">
+            <PersonCredits label="作詞" names={detail.lyricists} navigation={navigation} brand={primaryBrand} />
+            <PersonCredits label="作曲" names={detail.composers} navigation={navigation} brand={primaryBrand} />
+            <PersonCredits label="編曲" names={detail.arrangers} navigation={navigation} brand={primaryBrand} />
+          </div>
         </SurfacePanel>
       )}
 
-      <section className="space-y-3.5">
+      <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <h3 className="font-display text-lg font-black tracking-tight text-[#1b2130]">
+          <h3 className="font-display text-base font-black tracking-tight text-[#1b2130] sm:text-lg">
             版本与收录 · <span className="font-mono-data">{visibleVariants.length}</span>
           </h3>
           {optionalCount > 0 && kind === "all" && (
@@ -254,7 +272,7 @@ export function SongDetailView({
         </div>
 
         {availableKinds.length > 1 && (
-          <div className="-mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+          <div className="-mx-3 flex flex-nowrap gap-1.5 overflow-x-auto px-3 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
             {(["all", ...availableKinds] as const).map(k => {
               const active = kind === k
               const count =
@@ -272,7 +290,7 @@ export function SongDetailView({
                       ? { backgroundColor: p.solid, color: p.onSolid, borderColor: p.solid }
                       : { backgroundColor: "#ffffff", color: "#1b2130", borderColor: "#d7dfee" }
                   }
-                  className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-1.5 text-xs font-bold transition duration-150 sm:text-[13px]"
+                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-3 py-1 text-xs font-bold transition duration-150 sm:min-h-[38px] sm:px-3.5 sm:text-[13px]"
                 >
                   <span>{k === "all" ? "全部" : VARIANT_KIND_LABEL[k]}</span>
                   <span className="font-mono-data text-[11px] opacity-80">{count}</span>
@@ -282,20 +300,22 @@ export function SongDetailView({
           </div>
         )}
 
-        <ul className="space-y-3.5">
-          {visibleVariants.map(v => (
-            <VariantCard
-              key={v.key}
-              variant={v}
-              songTitle={detail.title}
-              brand={primaryBrand}
-              navigation={navigation}
-              coverUrlResolver={coverUrlResolver}
-              avatarResolver={avatarResolver}
-              releaseCovers={releaseCovers}
-            />
-          ))}
-        </ul>
+        <SurfacePanel padding="none" className="overflow-hidden">
+          <ul className="divide-y divide-[#e6ecf6]">
+            {visibleVariants.map(v => (
+              <VariantSection
+                key={v.key}
+                variant={v}
+                songTitle={detail.title}
+                brand={primaryBrand}
+                navigation={navigation}
+                coverUrlResolver={coverUrlResolver}
+                avatarResolver={avatarResolver}
+                releaseCovers={releaseCovers}
+              />
+            ))}
+          </ul>
+        </SurfacePanel>
       </section>
     </article>
   )

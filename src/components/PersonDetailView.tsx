@@ -26,8 +26,17 @@ export interface PersonDetailViewProps {
 type Track = PersonTrackCredit
 type Credit = Track | PersonReleaseOnlyCredit
 
-const roleTag = "inline-flex items-center rounded-full bg-[#eef2f9] px-2 py-0.5 text-[11px] font-bold text-[#55607a]"
-const variantTag = "inline-flex items-center rounded-full border border-[#d7dfee] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#55607a]"
+const microTag = "font-mono-data inline-flex items-center rounded-[6px] bg-[#eef2f9] px-1.5 py-0.5 text-[10.5px] font-bold text-[#55607a]"
+
+function roleSummaryText(items: Track[]): string {
+  const characters = [...new Set(items.flatMap(t => t.characters))]
+  return roles
+    .filter(role => items.some(t => t.roles.includes(role)))
+    .map(role =>
+      role === "performer" && characters.length > 0 ? `${labels[role]} (${characters.join("、")})` : labels[role],
+    )
+    .join(" · ")
+}
 
 interface ReleaseGroup {
   releaseSlug: string
@@ -135,51 +144,24 @@ function TrackHeading({
   items: Track[]
   navigation?: NavigationAdapter
 }) {
-  const characters = [...new Set(items.flatMap(t => t.characters))]
   const songHref = songId ? navigation?.getSongHref?.(songId) : undefined
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
       {songHref ? (
         <a
           href={songHref}
-          className="font-display text-[15px] font-extrabold tracking-tight text-[#1b2130] hover:underline"
+          className="font-display text-[14.5px] leading-snug font-extrabold tracking-tight text-[#1b2130] hover:underline sm:text-[15px]"
           onClick={e => navigation?.onNavigate?.(songHref, e)}
         >
           {title}
         </a>
       ) : (
-        <strong className="font-display text-[15px] font-extrabold tracking-tight text-[#1b2130]">{title}</strong>
+        <strong className="font-display text-[14.5px] leading-snug font-extrabold tracking-tight text-[#1b2130] sm:text-[15px]">
+          {title}
+        </strong>
       )}
-      {items.every(t => t.isOffVocal) && <span className={roleTag}>Off Vocal</span>}
-      {items.some(t => t.isDrama) && <span className={roleTag}>Drama</span>}
-      {roles.map(
-        role =>
-          items.some(t => t.roles.includes(role)) && (
-            <span key={role} className={roleTag}>
-              {labels[role]}
-              {role === "performer" && characters.length > 0 && " · " + characters.join("、")}
-            </span>
-          ),
-      )}
-    </div>
-  )
-}
-
-function ReleaseLink({ credit, navigation }: { credit: Credit; navigation: NavigationAdapter }) {
-  const href = navigation.getReleaseHref(credit.releaseSlug)
-  const p = getBrandPalette(credit.brand)
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-[13px]">
-      <BrandBadge brand={credit.brand} label={BRAND_META[credit.brand].shortLabel} />
-      <time className="font-mono-data text-xs text-[#7a86a1]">{formatJpDate(credit.releaseDate)}</time>
-      <a
-        href={href}
-        style={{ color: p.onTint }}
-        className="font-semibold hover:underline"
-        onClick={e => navigation.onNavigate?.(href, e)}
-      >
-        {credit.releaseTitle}
-      </a>
+      {items.every(t => t.isOffVocal) && <span className={microTag}>Off Vocal</span>}
+      {items.some(t => t.isDrama) && <span className={microTag}>Drama</span>}
     </div>
   )
 }
@@ -216,18 +198,28 @@ function Song({
       : null
   const hasDetails = releaseGroups.length > 1 || variantCount > 1
   const p = getBrandPalette(brand)
+  const roleText = roleSummaryText(items)
 
   return (
-    <li className="py-3.5 first:pt-1 last:pb-1 sm:py-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+    <li className="px-3.5 py-3 sm:px-5 sm:py-3.5">
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex items-baseline justify-between gap-2">
             <TrackHeading title={title} songId={songId} items={items} navigation={navigation} />
-            {date && <time className="font-mono-data shrink-0 text-xs font-bold text-[#7a86a1]">{formatJpDate(date)}</time>}
+            {date && (
+              <time className="font-mono-data shrink-0 text-[11px] font-bold text-[#7a86a1] sm:text-xs">
+                {formatJpDate(date)}
+              </time>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px]">
-            <BrandBadge brand={primary.brand} label={BRAND_META[primary.brand].shortLabel} />
+          {roleText && <p className="text-xs font-semibold text-[#7a86a1]">{roleText}</p>}
+
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[#55607a] sm:text-[13px]">
+            <BrandBadge brand={primary.brand} label={BRAND_META[primary.brand].shortLabel} variant="inline" />
+            <span className="text-[#d7dfee]" aria-hidden="true">
+              ·
+            </span>
             <a
               href={primaryHref}
               className="font-semibold text-[#55607a] hover:text-[#1b2130] hover:underline"
@@ -235,57 +227,68 @@ function Song({
             >
               {primary.releaseTitle}
             </a>
-            {singleNonOriginalLabel && <span className={variantTag}>{singleNonOriginalLabel}</span>}
+            {singleNonOriginalLabel && (
+              <>
+                <span className="text-[#d7dfee]" aria-hidden="true">
+                  ·
+                </span>
+                <span className="text-xs font-medium text-[#7a86a1]">{singleNonOriginalLabel}</span>
+              </>
+            )}
             {hasDetails && (
               <button
                 type="button"
                 aria-expanded={expanded}
                 onClick={() => setExpanded(v => !v)}
-                style={{ backgroundColor: p.tint, color: p.onTint }}
-                className="inline-flex items-center gap-0.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition hover:brightness-95"
+                style={{ color: p.onTint }}
+                className="inline-flex items-center gap-0.5 text-xs font-extrabold transition hover:underline"
               >
                 <span>{detailSummaryLabel(releaseGroups.length, variantCount, otherVariants, primary.hasOriginal)}</span>
-                {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
               </button>
             )}
           </div>
 
           {expanded && hasDetails && (
-            <div style={{ borderLeftColor: p.solid }} className="mt-2.5 space-y-2.5 border-l-[3px] pl-3.5 text-xs">
+            <div style={{ borderLeftColor: p.solid }} className="mt-2.5 space-y-2 border-l-2 pl-3 text-xs sm:border-l-[3px] sm:pl-3.5">
               <ul className="space-y-2">
                 {releaseGroups.map(rg => {
                   const href = navigation.getReleaseHref(rg.releaseSlug)
-                  const showChips = rg.variants.length > 1 || (rg.variants.length === 1 && !rg.hasOriginal)
+                  const showVariants = rg.variants.length > 1 || (rg.variants.length === 1 && !rg.hasOriginal)
                   const rp = getBrandPalette(rg.brand)
                   return (
-                    <li key={rg.releaseSlug} className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <BrandBadge brand={rg.brand} label={BRAND_META[rg.brand].shortLabel} />
-                        <time className="font-mono-data text-[#7a86a1]">{formatJpDate(rg.releaseDate)}</time>
-                        <a
-                          href={href}
-                          style={{ color: rp.onTint }}
-                          className="font-semibold hover:underline"
-                          onClick={e => navigation.onNavigate?.(href, e)}
-                        >
-                          {rg.releaseTitle}
-                        </a>
-                      </div>
-                      {showChips && (
-                        <div className="flex flex-wrap gap-1 pl-1">
-                          {rg.variants.map(v => (
-                            <span key={v.key} className={variantTag}>
-                              {v.label}
+                    <li key={rg.releaseSlug} className="space-y-0.5">
+                      <a
+                        href={href}
+                        style={{ color: rp.onTint }}
+                        className="block leading-snug font-semibold hover:underline"
+                        onClick={e => navigation.onNavigate?.(href, e)}
+                      >
+                        {rg.releaseTitle}
+                      </a>
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-[#7a86a1]">
+                        <BrandBadge brand={rg.brand} label={BRAND_META[rg.brand].shortLabel} variant="inline" />
+                        {rg.releaseDate && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <time className="font-mono-data">{formatJpDate(rg.releaseDate)}</time>
+                          </>
+                        )}
+                        {showVariants && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-medium text-[#55607a]">
+                              {rg.variants.map(v => v.label).join(" / ")}
                             </span>
-                          ))}
-                        </div>
-                      )}
+                          </>
+                        )}
+                      </div>
                     </li>
                   )
                 })}
               </ul>
               {songHref && (
-                <div>
+                <div className="pt-0.5">
                   <a
                     href={songHref}
                     style={{ color: p.onTint }}
@@ -354,9 +357,23 @@ export function PersonDetailView({
   const songs = grouped ? groupSongs(tracks) : []
 
   function row(c: Credit) {
+    const releaseHref = navigation.getReleaseHref(c.releaseSlug)
+    const rp = getBrandPalette(c.brand)
+    const isTrack = "title" in c
+    const roleText = isTrack
+      ? roleSummaryText([c])
+      : c.roles.map(r => (r === "artist" ? "歌手" : "声优")).join(" · ")
+
     return (
-      <li key={"id" in c ? c.id : c.releaseSlug} className="flex items-center gap-3.5 py-3.5 first:pt-1 last:pb-1">
-        <div className="size-14 shrink-0 overflow-hidden rounded-[12px] bg-[#eef2f9] sm:size-16">
+      <li
+        key={isTrack ? c.id : c.releaseSlug}
+        className="flex items-start gap-3 px-3.5 py-3 sm:gap-3.5 sm:px-5 sm:py-3.5"
+      >
+        <a
+          href={releaseHref}
+          onClick={e => navigation.onNavigate?.(releaseHref, e)}
+          className="size-12 shrink-0 overflow-hidden rounded-[8px] bg-[#eef2f9] sm:size-14 sm:rounded-[10px]"
+        >
           <CoverImage
             slug={c.releaseSlug}
             title={c.releaseTitle}
@@ -364,44 +381,87 @@ export function PersonDetailView({
             coverUrlResolver={coverUrlResolver}
             brand={c.brand}
           />
-        </div>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          {"title" in c ? (
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <TrackHeading
-                  title={`D${c.disc} · ${c.number ?? "—"}　${c.title}`}
-                  songId={c.songId}
-                  items={[c]}
-                  navigation={navigation}
-                />
+        </a>
+        <div className="min-w-0 flex-1 space-y-1">
+          {isTrack ? (
+            <>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <TrackHeading title={c.title} songId={c.songId} items={[c]} navigation={navigation} />
+                </div>
+                {renderSongAction?.(c.title)}
               </div>
-              {renderSongAction?.(c.title)}
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#55607a]">
-              {c.roles.map(r => (
-                <span key={r} className={roleTag}>
-                  {r === "artist" ? "歌手" : "声优"}
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#7a86a1]">
+                <BrandBadge brand={c.brand} label={BRAND_META[c.brand].shortLabel} variant="inline" />
+                {c.releaseDate && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <time className="font-mono-data">{formatJpDate(c.releaseDate)}</time>
+                  </>
+                )}
+                <span aria-hidden="true">·</span>
+                <span className="font-mono-data">
+                  D{c.disc}-{String(c.number ?? "—").padStart(2, "0")}
                 </span>
-              ))}
-              <span>
-                {c.characters.join("、")} {c.series}
-              </span>
-            </div>
+                {roleText && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-semibold text-[#55607a]">{roleText}</span>
+                  </>
+                )}
+              </div>
+              <a
+                href={releaseHref}
+                style={{ color: rp.onTint }}
+                className="block text-xs leading-snug font-semibold hover:underline sm:text-[13px]"
+                onClick={e => navigation.onNavigate?.(releaseHref, e)}
+              >
+                {c.releaseTitle}
+              </a>
+            </>
+          ) : (
+            <>
+              <a
+                href={releaseHref}
+                className="font-display block text-[14.5px] leading-snug font-extrabold tracking-tight text-[#1b2130] hover:underline sm:text-[15px]"
+                onClick={e => navigation.onNavigate?.(releaseHref, e)}
+              >
+                {c.releaseTitle}
+              </a>
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#7a86a1]">
+                <BrandBadge brand={c.brand} label={BRAND_META[c.brand].shortLabel} variant="inline" />
+                {c.releaseDate && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <time className="font-mono-data">{formatJpDate(c.releaseDate)}</time>
+                  </>
+                )}
+                {roleText && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-semibold text-[#55607a]">{roleText}</span>
+                  </>
+                )}
+                {(c.characters.length > 0 || c.series) && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{[c.characters.join("、"), c.series].filter(Boolean).join(" · ")}</span>
+                  </>
+                )}
+              </div>
+            </>
           )}
-          <ReleaseLink credit={c} navigation={navigation} />
         </div>
       </li>
     )
   }
 
   return (
-    <article data-brand={primaryBrand} style={brandCssVars(primaryBrand)} className="space-y-5 sm:space-y-6">
+    <article data-brand={primaryBrand} style={brandCssVars(primaryBrand)} className="space-y-4 sm:space-y-5">
       <StageBanner brand={primaryBrand}>
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-4">
+            <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
               {heroAvatar && (
                 <IdolAvatar
                   name={heroAvatar.label}
@@ -411,19 +471,15 @@ export function PersonDetailView({
                   onBanner
                 />
               )}
-              <div className="min-w-0 space-y-2">
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {detail.brands.map(b => (
-                    <span
-                      key={b}
-                      style={{ backgroundColor: p.deco }}
-                      className="inline-flex items-center rounded-full px-3 py-1 font-extrabold"
-                    >
-                      {BRAND_META[b].label}
-                    </span>
-                  ))}
-                </div>
-                <h2 className="font-display text-2xl font-black tracking-tight sm:text-3xl">{detail.name}</h2>
+              <div className="min-w-0 space-y-1">
+                {detail.brands.length > 0 && (
+                  <p className="text-xs font-extrabold tracking-wide opacity-85">
+                    {detail.brands.map(b => BRAND_META[b].label).join(" · ")}
+                  </p>
+                )}
+                <h2 className="font-display text-xl leading-snug font-black tracking-tight sm:text-3xl">
+                  {detail.name}
+                </h2>
               </div>
             </div>
             {renderHeaderActions?.(detail)}
@@ -467,9 +523,9 @@ export function PersonDetailView({
 
       <RoleTabs brand={primaryBrand} value={role} counts={counts} onChange={setRole} />
 
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-display text-lg font-black tracking-tight text-[#1b2130]">
+      <section className="space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <h3 className="font-display text-base font-black tracking-tight text-[#1b2130] sm:text-lg">
             {grouped ? "曲目" : "音轨"} ·{" "}
             <span className="font-mono-data">{grouped ? songs.length : tracks.length}</span>
           </h3>
@@ -519,7 +575,7 @@ export function PersonDetailView({
             }
           />
         ) : (
-          <SurfacePanel>
+          <SurfacePanel padding="none" className="overflow-hidden">
             <ul className="divide-y divide-[#e6ecf6]">
               {grouped
                 ? songs.map(song => (
@@ -538,11 +594,13 @@ export function PersonDetailView({
       </section>
 
       {releaseOnly.length > 0 && (
-        <SurfacePanel className="space-y-3">
-          <h3 className="font-display text-lg font-black tracking-tight text-[#1b2130]">
-            其他参与发行 · <span className="font-mono-data">{releaseOnly.length}</span>
-          </h3>
-          <ul className="grid gap-x-6 divide-y divide-[#e6ecf6] md:grid-cols-2 md:divide-y-0">
+        <SurfacePanel padding="none" className="overflow-hidden">
+          <div className="border-b border-[#e6ecf6] px-3.5 py-3 sm:px-5 sm:py-3.5">
+            <h3 className="font-display text-base font-black tracking-tight text-[#1b2130] sm:text-lg">
+              其他参与发行 · <span className="font-mono-data">{releaseOnly.length}</span>
+            </h3>
+          </div>
+          <ul className="divide-y divide-[#e6ecf6]">
             {releaseOnly.map(row)}
           </ul>
         </SurfacePanel>

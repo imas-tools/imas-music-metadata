@@ -56,7 +56,7 @@ export function BrandTileDeck({
     <div
       role="group"
       aria-label="企划筛选"
-      className="-mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 lg:grid-cols-10 [&::-webkit-scrollbar]:hidden"
+      className="-mx-3 flex flex-nowrap gap-2 overflow-x-auto px-3 py-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 lg:grid-cols-10 [&::-webkit-scrollbar]:hidden"
     >
       {items.map(item => {
         const p = getBrandPalette(item.key)
@@ -125,7 +125,7 @@ export function BrandPillBar({
     <div
       role="group"
       aria-label="企划筛选"
-      className="-mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
+      className="-mx-3 flex flex-nowrap gap-1.5 overflow-x-auto px-3 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
     >
       {items.map(item => {
         const p = getBrandPalette(item.key)
@@ -183,8 +183,8 @@ export function StageBanner({
         backgroundColor: p.solid,
         color: p.onSolid,
       }}
-      className={`relative overflow-hidden rounded-[20px] transition-colors duration-200 sm:rounded-[22px] ${
-        compact ? "px-4 py-3.5 sm:px-6 sm:py-4" : "px-5 py-4 sm:px-7 sm:py-5"
+      className={`relative overflow-hidden rounded-[16px] transition-colors duration-200 sm:rounded-[22px] ${
+        compact ? "px-3.5 py-3 sm:px-6 sm:py-4" : "px-4 py-3.5 sm:px-7 sm:py-5"
       } ${className}`}
     >
       <div
@@ -197,19 +197,30 @@ export function StageBanner({
   )
 }
 
+const SURFACE_PADDING = {
+  default: "p-3.5 sm:p-6",
+  compact: "p-3 sm:p-5",
+  none: "",
+} as const
+
 /**
  * Single-layer white surface panel directly on canvas (DESIGN.md §4 Anti-Nesting Rule).
  * Max container depth = 1: never place another SurfacePanel or bordered card inside this.
+ * Use `padding="none"` for full-bleed divided lists so Tailwind utility ordering never re-adds padding.
  */
 export function SurfacePanel({
   children,
+  padding = "default",
   className = "",
 }: {
   children: ReactNode
+  padding?: keyof typeof SURFACE_PADDING
   className?: string
 }) {
   return (
-    <section className={`rounded-[20px] border border-[#e6ecf6] bg-white p-4 sm:p-6 ${className}`}>
+    <section
+      className={`rounded-[16px] border border-[#e6ecf6] bg-white sm:rounded-[20px] ${SURFACE_PADDING[padding]} ${className}`}
+    >
       {children}
     </section>
   )
@@ -660,7 +671,7 @@ export function SeriesSectionHeader({
 }) {
   const p = getBrandPalette(brand)
   return (
-    <div className="mb-3 flex items-center gap-2.5 sm:mb-3.5">
+    <div className="mb-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 sm:mb-3.5 sm:flex-nowrap sm:gap-2.5">
       {badge ?? (
         <span
           style={{ backgroundColor: p.solid }}
@@ -668,21 +679,22 @@ export function SeriesSectionHeader({
           aria-hidden="true"
         />
       )}
-      <h3 className="font-display text-sm font-black tracking-tight text-[#1b2130] sm:text-[15px]">
+      <h3 className="font-display min-w-0 text-sm leading-snug font-black tracking-tight text-[#1b2130] sm:text-[15px]">
         {title}
       </h3>
-      <span className="font-mono-data text-xs font-bold text-[#7a86a1]">{count}</span>
-      <span className="h-px flex-1 bg-[#e6ecf6]" aria-hidden="true" />
+      <span className="font-mono-data shrink-0 text-xs font-bold text-[#7a86a1]">{count}</span>
+      <span className="hidden h-px flex-1 bg-[#e6ecf6] sm:block" aria-hidden="true" />
     </div>
   )
 }
 
-/** Creator / artist chip using active brand tint or muted uncurated style */
+/** Creator / artist chip using active brand tint or clean inline typography */
 export function CreditChip({
   children,
   leading,
   brand,
   muted = false,
+  variant = "pill",
   href,
   onClick,
 }: {
@@ -690,6 +702,7 @@ export function CreditChip({
   leading?: ReactNode
   brand?: BrandThemeKey
   muted?: boolean
+  variant?: "pill" | "inline"
   href?: string
   onClick?: (e: React.MouseEvent<HTMLElement>) => void
 }) {
@@ -697,12 +710,28 @@ export function CreditChip({
   const tint = p ? p.tint : "var(--brand-tint, #eef2f9)"
   const onTint = p ? p.onTint : "var(--brand-on-tint, #1b2130)"
 
-  const padCls = leading ? "gap-1.5 py-0.5 pr-2.5 pl-1" : "px-2.5 py-1"
-  const cls = muted
-    ? `inline-flex items-center rounded-full bg-[#eef2f9] text-xs font-semibold text-[#55607a] ${padCls}`
-    : `inline-flex items-center rounded-full text-xs font-bold transition duration-150 hover:brightness-95 active:scale-[0.98] ${padCls}`
+  const interactive = Boolean(href || onClick)
+  let cls: string
+  let style: CSSProperties | undefined
 
-  const style = muted ? undefined : { backgroundColor: tint, color: onTint }
+  if (variant === "inline") {
+    const base = "inline-flex items-center gap-1 rounded-[6px] text-xs leading-snug transition duration-150"
+    if (muted) {
+      cls = `${base} font-medium text-[#55607a]`
+    } else if (interactive) {
+      cls = `${base} px-1 -mx-1 py-0.5 font-semibold hover:bg-[var(--chip-tint)] hover:underline`
+      style = { color: onTint, "--chip-tint": tint } as CSSProperties
+    } else {
+      cls = `${base} font-semibold text-[#1b2130]`
+    }
+  } else {
+    const padCls = leading ? "gap-1.5 py-0.5 pr-2.5 pl-1" : "px-2.5 py-1"
+    cls = muted
+      ? `inline-flex items-center rounded-full bg-[#eef2f9] text-xs font-semibold text-[#55607a] ${padCls}`
+      : `inline-flex items-center rounded-full text-xs font-bold transition duration-150 hover:brightness-95 active:scale-[0.98] ${padCls}`
+    style = muted ? undefined : { backgroundColor: tint, color: onTint }
+  }
+
   const content = (
     <>
       {leading}

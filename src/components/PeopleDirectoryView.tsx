@@ -139,8 +139,8 @@ export function PeopleDirectoryView({
           }
         />
       ) : (
-        /* Compact horizontal 2-col person tiles with solid brand monogram anchor — zero dead whitespace or mobile overflow */
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+        /* Compact horizontal 2-col person tiles with inline brand dots — clean typography, zero pill clutter */
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2 sm:gap-2.5">
           {people.slice(0, limit).map(p => {
             const href = personHref(navigation, p.name)
             const primaryBrand = brand !== "all" ? brand : p.brands[0]
@@ -162,7 +162,7 @@ export function PeopleDirectoryView({
                 href={href}
                 onClick={e => navigation.onNavigate?.(href, e)}
                 style={{ "--card-accent": primaryPalette.solid } as React.CSSProperties}
-                className="ds-spring flex min-w-0 items-center gap-3 rounded-[16px] border-[1.5px] border-[#e6ecf6] bg-white px-3.5 py-3 transition duration-150 hover:-translate-y-0.5 hover:border-[var(--card-accent)] hover:shadow-[0_10px_20px_-14px_rgba(27,33,48,0.22)] sm:gap-3.5 sm:px-4"
+                className="ds-spring flex min-w-0 items-center gap-3 rounded-[14px] border border-[#e6ecf6] bg-white px-3 py-2.5 transition duration-150 hover:-translate-y-0.5 hover:border-[var(--card-accent)] hover:shadow-[0_10px_20px_-14px_rgba(27,33,48,0.22)] sm:gap-3.5 sm:rounded-[16px] sm:border-[1.5px] sm:px-4 sm:py-3"
               >
                 {/* Idol Avatar or Solid Brand Color Monogram Block */}
                 {avatar ? (
@@ -179,34 +179,38 @@ export function PeopleDirectoryView({
 
                 {/* Middle Info */}
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <h3 className="font-display max-w-full truncate text-[15px] font-black tracking-tight text-[#1b2130]">
                       {p.name}
                     </h3>
                     {p.characters && p.characters.length > 0 && (
-                      <span
-                        style={{ backgroundColor: primaryPalette.tint, color: primaryPalette.onTint }}
-                        className="max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-bold"
-                      >
-                        CV: {p.characters.join("、")}
+                      <span className="max-w-full truncate text-xs font-semibold text-[#55607a]">
+                        CV · {p.characters.join("、")}
                       </span>
                     )}
                   </div>
 
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                    <div className="flex min-w-0 flex-wrap gap-1">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#7a86a1]">
+                    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                       {p.brands.slice(0, 3).map(b => (
-                        <BrandBadge key={b} brand={b} label={BRAND_META[b].shortLabel} />
+                        <BrandBadge key={b} brand={b} label={BRAND_META[b].shortLabel} variant="inline" />
                       ))}
                       {p.brands.length > 3 && (
-                        <span className="font-mono-data rounded-full bg-[#eef2f9] px-2 py-0.5 text-[10.5px] font-bold text-[#55607a]">
+                        <span className="font-mono-data text-[11px] font-bold text-[#7a86a1]">
                           +{p.brands.length - 3}
                         </span>
                       )}
-                    </div>
-                    <span className="font-mono-data min-w-0 break-words text-[11px] font-semibold text-[#7a86a1]">
-                      {roleItems.map(x => `${labels[x.r]} ${x.n}`).join(" · ")}
                     </span>
+                    {roleItems.length > 0 && (
+                      <>
+                        <span className="text-[#d7dfee]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="font-mono-data min-w-0 break-words text-[11px] font-semibold text-[#7a86a1]">
+                          {roleItems.map(x => `${labels[x.r]} ${x.n}`).join(" · ")}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
 

@@ -452,7 +452,7 @@ export function App() {
       ) : (
         <header className="sticky top-0 z-40 border-b border-[#e6ecf6] bg-white/95 backdrop-blur-md">
           <BrandPrismBar />
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:flex-nowrap sm:px-8">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:flex-nowrap sm:gap-3 sm:px-6 sm:py-3 lg:px-8">
             <div className="flex w-full items-center justify-between sm:w-auto">
               <a href="#/" className="flex shrink-0 items-center gap-2.5">
                 <BrandMark size={30} />
@@ -489,7 +489,7 @@ export function App() {
 
       {/* Main Content */}
       <div style={IS_TOY_BUILD ? { ...sides, paddingTop: toyHeaderHeight + 16 } : sides}>
-        <div className="mx-auto max-w-7xl px-4 pt-5 pb-20 sm:px-8 sm:pt-7">
+        <div className="mx-auto max-w-7xl px-3 pt-3.5 pb-16 sm:px-6 sm:pt-6 sm:pb-20 lg:px-8">
           <main>
             {!page && <PageSkeleton />}
             {page?.kind === "error" && (

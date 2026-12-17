@@ -179,13 +179,14 @@ export function SongsDirectoryView({
           }
         />
       ) : (
-        /* Single-layer structured catalog table/list — eliminates sparse card dead whitespace */
-        <SurfacePanel className="overflow-hidden p-0 sm:p-0">
+        /* Single-layer full-bleed divided catalog list — maximizes mobile reading width */
+        <SurfacePanel padding="none" className="overflow-hidden">
           <div className="divide-y divide-[#e6ecf6]">
             {songs.slice(0, limit).map(s => {
               const href = songHref(navigation, s.id)
               const primaryBrand = brand !== "all" ? brand : s.brands[0]
               const primaryPalette = getBrandPalette(primaryBrand)
+              const showBrands = brand === "all" || s.brands.length > 1
               const creditSummary = [
                 s.lyricists.length > 0 && `詞：${s.lyricists.join(" / ")}`,
                 s.composers.length > 0 && `曲：${s.composers.join(" / ")}`,
@@ -200,48 +201,70 @@ export function SongsDirectoryView({
                   href={href}
                   onClick={e => navigation.onNavigate?.(href, e)}
                   style={{ "--row-tint": primaryPalette.tint } as React.CSSProperties}
-                  className="group flex items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-[var(--row-tint)] sm:gap-4 sm:px-5 sm:py-3.5"
+                  className="group flex items-stretch gap-2.5 px-3 py-2.5 transition-colors duration-150 hover:bg-[var(--row-tint)] sm:items-center sm:gap-3.5 sm:px-5 sm:py-3.5"
                 >
-                  {/* Brand color bar anchor */}
+                  {/* Slim brand color bar anchor */}
                   <span
                     style={{ backgroundColor: primaryPalette.solid }}
-                    className="h-9 w-1.5 shrink-0 rounded-full"
+                    className="w-[3px] shrink-0 self-stretch rounded-full sm:h-9 sm:self-auto"
                     aria-hidden="true"
                   />
 
-                  {/* Title & inline credits */}
+                  {/* Title & full-width metadata / credits */}
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-[15px] leading-snug font-extrabold tracking-tight break-words text-[#1b2130]">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="font-display min-w-0 flex-1 text-[14.5px] leading-snug font-extrabold tracking-tight break-words text-[#1b2130] sm:text-[15px]">
                         {s.title}
                       </h3>
-                      <div className="flex flex-wrap items-center gap-1">
-                        {s.brands.map((b, idx) => (
-                          <BrandBadge
-                            key={b}
-                            brand={b}
-                            label={BRAND_META[b].shortLabel}
-                            variant={idx === 0 ? "solid" : "tint"}
-                          />
-                        ))}
-                      </div>
+                      {s.variantCount > 1 && (
+                        <span
+                          style={{ color: primaryPalette.onTint }}
+                          className="font-mono-data shrink-0 text-[11px] font-extrabold whitespace-nowrap sm:hidden"
+                        >
+                          {s.variantCount} 版本
+                        </span>
+                      )}
                     </div>
-                    {creditSummary && (
-                      <p className="truncate text-xs font-medium text-[#55607a]">{creditSummary}</p>
+
+                    {(showBrands || creditSummary) && (
+                      <div className="flex min-w-0 items-center gap-1.5 text-xs text-[#55607a]">
+                        {showBrands && (
+                          <span className="inline-flex shrink-0 items-center gap-2">
+                            {s.brands.map(b => (
+                              <BrandBadge
+                                key={b}
+                                brand={b}
+                                label={BRAND_META[b].shortLabel}
+                                variant="inline"
+                              />
+                            ))}
+                          </span>
+                        )}
+                        {showBrands && creditSummary && (
+                          <span className="shrink-0 text-[#d7dfee]" aria-hidden="true">
+                            ·
+                          </span>
+                        )}
+                        {creditSummary && (
+                          <span className="min-w-0 flex-1 truncate font-medium text-[#55607a]">
+                            {creditSummary}
+                          </span>
+                        )}
+                      </div>
                     )}
                   </div>
 
-                  {/* Right tabular metrics cluster */}
-                  <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                  {/* Desktop right tabular metrics cluster */}
+                  <div className="hidden shrink-0 items-center gap-3 sm:flex">
                     {s.variantCount > 1 && (
                       <span
                         style={{ backgroundColor: primaryPalette.tint, color: primaryPalette.onTint }}
-                        className="font-mono-data rounded-full px-2.5 py-0.5 text-[11px] font-extrabold whitespace-nowrap"
+                        className="font-mono-data rounded-full px-2 py-0.5 text-[11px] font-extrabold whitespace-nowrap"
                       >
                         {s.variantCount} 版本
                       </span>
                     )}
-                    <span className="font-mono-data hidden rounded-full bg-[#eef2f9] px-2.5 py-0.5 text-[11px] font-bold text-[#55607a] sm:inline-flex">
+                    <span className="font-mono-data text-xs font-semibold whitespace-nowrap text-[#55607a]">
                       {s.releaseCount} 发行
                     </span>
                     {s.firstReleaseDate && (
@@ -250,9 +273,9 @@ export function SongsDirectoryView({
                       </time>
                     )}
                     <ChevronRight
-                      size={16}
+                      size={15}
                       aria-hidden="true"
-                      className="text-[#c5cfe3] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#1b2130]"
+                      className="text-[#d7dfee] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#1b2130]"
                     />
                   </div>
                 </a>

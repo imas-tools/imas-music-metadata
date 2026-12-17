@@ -17,12 +17,27 @@ export const BRAND_ACCENT_DOT: Record<BrandKey, string> = {
 export interface BrandBadgeProps {
   brand: BrandKey
   label: string
-  variant?: "tint" | "solid"
+  variant?: "tint" | "solid" | "inline"
   className?: string
 }
 
 export function BrandBadge({ brand, label, variant = "tint", className = "" }: BrandBadgeProps) {
   const p = getBrandPalette(brand)
+  if (variant === "inline") {
+    return (
+      <span
+        style={{ color: p.onTint }}
+        className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-bold leading-none ${className}`}
+      >
+        <span
+          style={{ backgroundColor: p.solid }}
+          className="h-1.5 w-1.5 shrink-0 rounded-full"
+          aria-hidden="true"
+        />
+        <span>{label}</span>
+      </span>
+    )
+  }
   if (variant === "solid") {
     return (
       <span

@@ -235,45 +235,49 @@ export function DiscographyView<R extends OfficialReleaseSummary>({
       return {
         renderedCount: shown.length,
         results: (
-          <SurfacePanel className="mt-5 p-3 sm:p-5">
+          <SurfacePanel padding="none" className="mt-4 overflow-hidden">
             <div className="divide-y divide-[#e6ecf6]">
               {shown.map(r => (
-                <article key={r.slug} className="flex items-center gap-3.5 py-3.5 first:pt-1 last:pb-1 sm:gap-4 sm:py-4">
+                <article
+                  key={r.slug}
+                  className="flex items-start gap-3 px-3.5 py-3 sm:gap-4 sm:px-5 sm:py-3.5"
+                >
                   <a
                     {...link(r)}
-                    className="size-16 shrink-0 overflow-hidden rounded-[12px] bg-[#eef2f9] shadow-xs transition duration-150 hover:scale-[1.03] sm:size-20"
+                    className="size-14 shrink-0 overflow-hidden rounded-[10px] bg-[#eef2f9] shadow-xs transition duration-150 hover:scale-[1.03] sm:size-[72px] sm:rounded-[12px]"
                   >
                     {cover(r)}
                   </a>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#55607a]">
-                      <BrandBadge brand={r.brand} label={r.brandLabel} variant="solid" />
-                      <span className="font-mono-data font-bold">
-                        {r.mediaType} · {formatJpDate(r.releaseDate)}
-                      </span>
-                      {ext.renderListRowBadges?.(r)}
-                    </div>
                     <a
                       {...link(r)}
-                      className="font-display line-clamp-2 block text-[15px] font-extrabold tracking-tight text-[#1b2130] hover:underline sm:line-clamp-none"
+                      className="font-display line-clamp-2 block text-[14.5px] leading-snug font-extrabold tracking-tight text-[#1b2130] hover:underline sm:line-clamp-none sm:text-[15px]"
                     >
                       {r.title}
                     </a>
-                    <p className="line-clamp-2 text-xs font-medium text-[#55607a] sm:line-clamp-none">
-                      {r.series && <span>{r.series}</span>}
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#7a86a1]">
+                      <BrandBadge brand={r.brand} label={r.brandLabel} variant="inline" />
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono-data font-bold text-[#55607a]">{r.mediaType}</span>
+                      {r.releaseDate && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <time className="font-mono-data">{formatJpDate(r.releaseDate)}</time>
+                        </>
+                      )}
                       {r.catalogNumbers.length > 0 && (
                         <>
-                          {r.series && " · "}
+                          <span aria-hidden="true">·</span>
                           <span className="font-mono-data">{r.catalogNumbers.join(" / ")}</span>
                         </>
                       )}
-                      {r.artists.length > 0 && (
-                        <>
-                          {(r.series || r.catalogNumbers.length > 0) && " · "}
-                          <span>{r.artists.join(" · ")}</span>
-                        </>
-                      )}
-                    </p>
+                      {ext.renderListRowBadges?.(r)}
+                    </div>
+                    {(r.series || r.artists.length > 0) && (
+                      <p className="line-clamp-2 text-xs font-medium text-[#55607a] sm:line-clamp-none">
+                        {[r.series, r.artists.join(" · ")].filter(Boolean).join(" · ")}
+                      </p>
+                    )}
                     {ext.renderListRowExtras?.(r)}
                   </div>
                   {ext.renderListRowActions?.(r)}
