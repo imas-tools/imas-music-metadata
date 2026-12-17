@@ -17,7 +17,6 @@ brand,media_type,series
 765pro,Blu-ray,SPECIAL / OTHER
 765pro,DVD,SPECIAL / OTHER
 dearly_stars,CD,DREAM SYMPHONY
-dearly_stars,CD,BEST OF 765+876=!!
 cinderella_girls,CD,CINDERELLA MASTER
 cinderella_girls,CD,CINDERELLA MASTER jewelries!
 cinderella_girls,CD,STARLIGHT MASTER
@@ -193,5 +192,6 @@ va_liv,Digital,STREAMING (2025)
 va_liv,Digital,STREAMING (2024)
 va_liv,Digital,STREAMING (2023)
 va_liv,Blu-ray,CD / ALBUM
+cross_brand,CD,BEST OF 765+876=!!
 cross_brand,CD,CROSS BRAND / ANNIVERSARY
 cross_brand,CD,STARLIT SEASON

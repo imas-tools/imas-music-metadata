@@ -668,6 +668,8 @@ class ColumbiaScraper(BaseScraper):
         combined = f"{title} {series}".upper()
         if any(k in combined for k in ("CINDERELLA", "シンデレラ", "STARLIGHT", "U149")):
             return "cinderella_girls"
+        if "765+876" in combined:
+            return "cross_brand"
         if any(k in combined for k in ("DEARLY STARS", "DREAM SYMPHONY", "876")):
             return "dearly_stars"
         if "765PRO ALLSTARS盤" in combined:

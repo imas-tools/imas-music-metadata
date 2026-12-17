@@ -183,6 +183,7 @@ export function resolveSeriesName(
 
   if (brand === "cross_brand") {
     if (/STARLIT\s+SEASON/i.test(t)) return "STARLIT SEASON"
+    if (/BEST\s+OF\s+765\+876/i.test(t)) return "BEST OF 765+876=!!"
     return "CROSS BRAND / ANNIVERSARY"
   }
 

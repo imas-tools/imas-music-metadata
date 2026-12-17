@@ -107,7 +107,11 @@ def series_name(row):
         prefix = "STREAMING" if brand == "va_liv" else "STREAMING & DL"
         return f"{prefix} ({year})"
     if brand == "cross_brand":
-        return "STARLIT SEASON" if re.search(r"STARLIT\s+SEASON", title, re.I) else "CROSS BRAND / ANNIVERSARY"
+        if re.search(r"STARLIT\s+SEASON", title, re.I):
+            return "STARLIT SEASON"
+        if re.search(r"BEST\s+OF\s+765\+876", title, re.I):
+            return "BEST OF 765+876=!!"
+        return "CROSS BRAND / ANNIVERSARY"
     if brand == "dearly_stars":
         brand = "765pro"
     for pattern, name in SERIES.get(brand, []):
