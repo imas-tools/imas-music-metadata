@@ -5,5 +5,5 @@
 - **Upstream Source**: アイマス楽曲DB ふじわらはじめ (`https://fujiwarahaji.me`)
 - **License**: [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/)
 - **Non-Commercial Scope**: Per the upstream API documentation, non-commercial use includes fan projects, open-source tools, and site advertisements/affiliate links used solely to cover server/hosting costs.
-- **Separation from Official Catalog**: Official discography records in `data/brands/` remain untouched and separated from this directory. To build without this CC BY-NC 4.0 enrichment layer, set `DISABLE_ENRICHMENT=1`.
+- **Separation from Official Catalog**: Official discography records in `data/brands/` remain untouched and separated from this directory. Downstream consumers that want official-only data can exclude `data/enrichment/`.
 - **Disclaimer**: Both this project and アイマス楽曲DB ふじわらはじめ are unofficial fan databases and are not affiliated with Bandai Namco Entertainment, Cygames, Nippon Columbia, or Bandai Namco Music Live (Lantis). Please do not contact official companies regarding entries in this dataset.

@@ -20,7 +20,7 @@ TRACK = RAW_TRACK + ["curated_artists", "curated_performers", "curated_lyricists
 RECENT = "detected_at release_slug brand title change_type summary".split()
 LISTS = set("alternate_urls catalog_numbers artists lyricists composers arrangers".split())
 
-# First matching title wins. Keep this order aligned with resolveSeriesName.
+# First matching title wins.
 SERIES = {
     "shiny_colors": [
         (r"BRILLI@NT\s+WING", "BRILLI@NT WING"),
