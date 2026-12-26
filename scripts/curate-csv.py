@@ -189,7 +189,9 @@ def curate(row, release, unmatched):
     for name in merged_items:
         if not track and name == row["title"]:
             continue
-        name = RADIO.sub("", name.removesuffix("*新曲").rstrip()).strip()
+        if name.endswith("*新曲"):
+            name = name[:-len("*新曲")]
+        name = RADIO.sub("", name.rstrip()).strip()
         name = re.sub(r" -MC[0-9]+-$", "", LABEL.sub("", name))
         if not name or PROSE.search(name) or (not track and name == row["title"]):
             continue

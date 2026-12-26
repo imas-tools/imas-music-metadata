@@ -38,3 +38,8 @@ python3 scripts/audit-metadata.py
 
 - **补充层协议**：[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)（详见 `data/enrichment/LICENSE-CC-BY-NC-4.0.md`）。下游消费优先级建议为 `data/overrides/` > 官方 `data/brands/` > `data/enrichment/`，仅填补官网空白字段。
 - **礼貌增量同步**：`python3 scripts/sync-fujiwarahaji.py --delay 1.0 --write`（带本地缓存与自定义 `User-Agent`，请勿高并发请求上游）。
+
+## 自动同步与下游导入 / Automated Sync & SQLite Import
+
+- **每周定时同步**：`.github/workflows/sync-metadata.yml` 每周一 `03:00`（UTC+8）运行 `scripts/sync-catalog.py`（从现有 CSV 建种子库 → 官网抓取 → 导出并清洗 → 同步系列排序 → 礼貌增量同步 `fujiwarahaji` → 校验与审计门禁）。无新增 critical 审计问题且无企划数量异常缩水时自动提交至 `main`，否则开启/更新滚动 PR `chore/auto-sync-catalog` 等待人工审阅。
+- **下游 SQLite 导入**：下游服务可通过 `python3 scripts/import-csv-to-db.py --data data --db /path/to/catalog.db --apply-overrides --record-sync-run` 原地 UPSERT 导入最新元数据（合并 `data/overrides/`，并保留已有 `releases.id` 与 `release_bindings`）。

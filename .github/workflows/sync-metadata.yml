@@ -1,0 +1,117 @@
+name: Weekly Catalog Sync
+
+on:
+  schedule:
+    # Every Monday 03:00 UTC+8 (Sunday 19:00 UTC)
+    - cron: "0 19 * * 0"
+  workflow_dispatch:
+    inputs:
+      sync_fujiwarahaji:
+        description: "Run polite incremental fujiwarahaji.me enrichment sync"
+        type: boolean
+        default: true
+      force_pr:
+        description: "Open/update review PR even when audit gates are clean"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: weekly-catalog-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install scraper dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install httpx beautifulsoup4 lxml
+
+      - name: Restore fujiwarahaji API cache
+        uses: actions/cache@v4
+        with:
+          path: .fujiwarahaji_cache
+          key: fujiwarahaji-cache-v1-${{ github.run_id }}
+          restore-keys: |
+            fujiwarahaji-cache-v1-
+
+      - name: Run catalog sync pipeline
+        id: sync
+        env:
+          SYNC_FH: ${{ inputs.sync_fujiwarahaji == false && '--no-fujiwarahaji' || '--fujiwarahaji' }}
+          FORCE_PR: ${{ inputs.force_pr == true && 'true' || 'false' }}
+        run: |
+          python3 scripts/sync-catalog.py \
+            ${SYNC_FH} \
+            --fujiwarahaji-cache-dir .fujiwarahaji_cache \
+            --fujiwarahaji-delay 1.0 \
+            --concurrency 4 \
+            --delay 0.3 \
+            --report-json /tmp/sync-report.json \
+            --summary-md /tmp/sync-summary.md
+
+          cat /tmp/sync-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+          DECISION=$(python3 -c 'import json; d=json.load(open("/tmp/sync-report.json")); print(d["decision"])')
+          SYNC_DATE=$(python3 -c 'import json; d=json.load(open("/tmp/sync-report.json")); print(d["synced_date"])')
+          if [ "$FORCE_PR" = "true" ] && [ "$DECISION" = "auto_commit" ]; then
+            DECISION="needs_review"
+          fi
+          echo "decision=${DECISION}" >> "$GITHUB_OUTPUT"
+          echo "sync_date=${SYNC_DATE}" >> "$GITHUB_OUTPUT"
+
+      - name: Direct commit to main (clean sync)
+        if: steps.sync.outputs.decision == 'auto_commit'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYNC_DATE: ${{ steps.sync.outputs.sync_date }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git commit -m "chore(data): weekly catalog sync (${SYNC_DATE})"
+          git push origin HEAD:main
+
+          # Close any stale rolling review PR now that main is caught up cleanly
+          OPEN_PR=$(gh pr list --head chore/auto-sync-catalog --state open --json number --jq '.[0].number // empty')
+          if [ -n "$OPEN_PR" ]; then
+            gh pr close "$OPEN_PR" --comment "Superseded by clean auto-sync commit on \`main\` (${SYNC_DATE})." --delete-branch || true
+          fi
+
+      - name: Open or update review PR (gate triggered)
+        if: steps.sync.outputs.decision == 'needs_review'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYNC_DATE: ${{ steps.sync.outputs.sync_date }}
+        run: |
+          BRANCH="chore/auto-sync-catalog"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add data/
+          git commit -m "chore(data): weekly catalog sync (${SYNC_DATE}) [needs review]"
+          git push origin "$BRANCH" --force
+
+          TITLE="chore(data): weekly catalog sync (${SYNC_DATE})"
+          OPEN_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$OPEN_PR" ]; then
+            gh pr edit "$OPEN_PR" --title "$TITLE" --body-file /tmp/sync-summary.md
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file /tmp/sync-summary.md
+          fi

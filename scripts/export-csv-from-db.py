@@ -248,6 +248,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, default=Path("catalog_seed.db"))
     parser.add_argument("--output", type=Path, default=Path("data"))
-    parser.add_argument("--apply-overrides", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--apply-overrides", dest="apply_overrides", action="store_true", default=True)
+    parser.add_argument("--no-apply-overrides", dest="apply_overrides", action="store_false")
     args = parser.parse_args()
     export(args.db, args.output, args.apply_overrides)
